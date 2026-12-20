@@ -4,7 +4,7 @@
 
 MIBerty is a self-hosted SNMP monitoring project by Netcharted. The goal is to let you import a vendor MIB, explore a device, select a few readings, and see their history without running a separate database or dashboard service.
 
-**Pre-alpha.** The current build decodes AXIS and Printer-MIB walks and serves a read-only metrics API. A separate local collector supports two fixed profiles and embedded go-whisper. Use `make api` to read the collector archives. There is no published container image yet.
+**Pre-alpha.** The current build decodes AXIS and Printer-MIB walks and serves a read-only metrics API. A separate collector supports two fixed profiles and embedded go-whisper. Use `make api` to read the collector archives. There is no published container image yet.
 
 ## Run locally
 
@@ -26,7 +26,7 @@ Expect `{"status":"ok"}`, `{"status":"ready"}` and `{"version":"dev"}`. With no 
 
 ## Local collector (macOS and Linux)
 
-Install Net-SNMP (snmpget). The collector uses vendored go-whisper for storage. It runs separately from the HTTP server, container and offline dashboard.
+Install Net-SNMP (snmpget). The collector uses vendored go-whisper for storage and runs separately from the HTTP server.
 
 Create a private directory named `private/live` with a `devices.json` array. Use your own IPv4 addresses in place of the documentation addresses.
 
@@ -41,7 +41,15 @@ For each ID, create `private/live/<id>/snmp.conf` with mode 600 and a Net-SNMP d
 
 Run `make live-once` for a single pass or `make live` for continuous collection until Ctrl-C. The collector issues one GET per device with a two-second timeout and one retry, then waits 60 seconds after the round. The fixed AXIS profile reads status and temperature for 1.1 through 1.3. The HP profile reads marker 1.1 and supplies 1.1 through 1.4. These indexes match the fixtures. A failed GET leaves a gap.
 
-### Local history
+## Docker Compose storage
+
+Compose starts the API and dashboard with read-only access to the named `history` volume. The dashboard is empty until the collector writes samples. Readiness checks the archive directory and device catalogs.
+
+To collect from configured devices, prepare the private directory above and run `docker compose --profile live up -d --build`. Set `MIBERTY_CONFIG` to use a different directory. The collector mounts it read-only at `/config`. On Linux, give UID 65532 access to the directory and ownership of each mode-600 `snmp.conf`. Only the collector can write to the volume.
+
+Stop both services with `docker compose --profile live down`. The volume survives container replacement. Adding `--volumes` deletes the history. Host and Compose archives are separate.
+
+## Local history
 
 The collector creates a private `MIBerty/whisper` directory under the user configuration directory (on macOS, `~/Library/Application Support/MIBerty/whisper`). Use a local filesystem that supports advisory locks. Stop any earlier collector and API before rebuilding both. The new store starts empty. Previous database files remain untouched and are not imported.
 

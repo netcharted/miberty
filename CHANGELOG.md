@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Compose now keeps Whisper history in a named volume. Enable the live profile to run the Net-SNMP collector.
+
 - Added optional Prometheus export for temperatures, toner levels, lifetime impressions, sample quality and observation times.
 
 - The collector now reuses catalog slots after all three Whisper tiers release a descriptor.

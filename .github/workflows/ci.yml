@@ -17,8 +17,6 @@ jobs:
       - run: python3 docs/prototypes/sync-skins.py --check
       - run: node scripts/dashboard-test.cjs
       - run: MIBERTY_CHECK_FIXTURE=1 node docs/prototypes/test.cjs
-      - run: docker compose config --quiet
-      - run: docker compose up -d --build
-      - run: curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8161/readyz | grep -F '"ready"'
+      - run: sh scripts/compose-test.sh
       - if: always()
-        run: docker compose down
+        run: docker compose -p miberty-ci --profile live down --volumes
