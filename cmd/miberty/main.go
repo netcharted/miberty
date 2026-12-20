@@ -23,6 +23,7 @@ var version = "dev"
 func main() {
 	metrics := flag.Bool("metrics-walk", false, "decode AXIS and Printer-MIB numeric walks as native metrics")
 	axis := flag.Bool("axis-walk", false, "decode numeric AXIS temperature walk from stdin as JSON")
+	prometheus := flag.Bool("prometheus", false, "serve /metrics from the configured archive")
 	db := flag.String("db", "", "read-only Whisper directory (auto for local collector)")
 	addr := flag.String("listen", "127.0.0.1:8161", "HTTP listen address")
 	showVersion := flag.Bool("version", false, "print build version")
@@ -54,6 +55,9 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if *prometheus && *db == "" {
+		log.Fatal("-prometheus requires -db")
+	}
 	handler := httpapi.New(version)
 	if *db != "" {
 		if *db == "auto" {
@@ -63,7 +67,11 @@ func main() {
 			}
 			*db = filepath.Join(base, "MIBerty", "whisper")
 		}
-		handler = httpapi.WithSamples(version, *db)
+		if *prometheus {
+			handler = httpapi.WithMetrics(version, *db)
+		} else {
+			handler = httpapi.WithSamples(version, *db)
+		}
 	}
 	srv := &http.Server{
 		Addr:              *addr,

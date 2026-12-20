@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added optional Prometheus export for temperatures, toner levels, lifetime impressions, sample quality and observation times.
+
 - The collector now reuses catalog slots after all three Whisper tiers release a descriptor.
 
 - The collector now retries interrupted Whisper writes on the next save for the same device.

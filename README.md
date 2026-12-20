@@ -77,6 +77,19 @@ curl -fsS 'http://127.0.0.1:8161/api/v1/devices/lab-camera/history?limit=60&oid=
 - Both sample routes accept an optional numeric oid with its leading dot. Each entry includes ts and metric. History uses UTC bucket starts. Latest retains exact observation timestamps. A query spanning tiers uses the coarsest required resolution. Missing polls leave gaps. An empty result for a known device is an empty array.
 - Invalid filters return 400, unknown devices 404 and unavailable storage 503. With storage configured, `/readyz` checks directory and catalog access. `GET /healthz` returns HTTP 200 and `{"status":"ok"}` even if storage is unavailable. Without -db the server only exposes its original service endpoints.
 
+## Prometheus
+
+Run `make build` and start `./bin/miberty -db auto -prometheus` instead of `make api`. The optional endpoint reads local snapshots without polling devices or contacting a remote service.
+
+```yaml
+scrape_configs:
+  - job_name: miberty
+    static_configs:
+      - targets: ["127.0.0.1:8161"]
+```
+
+`GET /metrics` exports `miberty_temperature_celsius`, `miberty_toner_ratio` (0–1) and `miberty_impressions_total` by device ID and full numeric index. Use synthetic device IDs. Missing or invalid readings have no measurement line. Check `miberty_sample_ok` for quality and `time() - miberty_sample_timestamp_seconds` for age in seconds. Both include a metric label. If collection stops, the last snapshot remains available. Unavailable storage returns HTTP 503.
+
 ## Try the AXIS decoder
 
 Run `make demo` to build the executable and decode the supplied walk. Expect three JSON readings at 35, 20 and 43 °C with status 1. No network or credentials are required. See [AXIS instructions](docs/axis.md) for live Net-SNMP input and optional MIB installation.

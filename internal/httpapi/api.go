@@ -7,20 +7,27 @@ import (
 )
 
 func New(version string) http.Handler {
-	return routes(version, nil)
+	return routes(version, nil, false)
 }
 
 func WithSamples(version, path string) http.Handler {
-	return routes(version, &store{path: path, slots: make(chan struct{}, 4)})
+	return routes(version, &store{path: path, slots: make(chan struct{}, 4)}, false)
 }
 
-func routes(version string, db *store) http.Handler {
+func WithMetrics(version, path string) http.Handler {
+	return routes(version, &store{path: path, slots: make(chan struct{}, 4)}, true)
+}
+
+func routes(version string, db *store, metrics bool) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", response("status", "ok"))
 	if db == nil {
 		mux.HandleFunc("GET /readyz", response("status", "ready"))
 	} else {
 		dashboard(mux)
+		if metrics {
+			mux.HandleFunc("GET /metrics", db.metrics)
+		}
 		mux.HandleFunc("GET /readyz", db.ready)
 		mux.HandleFunc("GET /api/v1/devices", db.devices)
 		mux.HandleFunc("GET /api/v1/devices/{id}/latest", db.samples)

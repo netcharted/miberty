@@ -31,8 +31,8 @@
 
 ## Metrics export
 
-- [ ] Add an opt-in Prometheus /metrics scrape endpoint with HELP and TYPE, stable metric names and bounded device and instance labels. Keep credentials, addresses and free-form descriptions out of labels.
-- [ ] Export temperatures in Celsius, toner as a ratio and lifetime impressions as a counter. Publish observation freshness and quality separately. Never emit zero for missing readings.
+- [x] Add an opt-in Prometheus /metrics scrape endpoint with HELP and TYPE, stable metric names and bounded device and instance labels. Keep credentials, addresses and free-form descriptions out of labels.
+- [x] Export temperatures in Celsius, toner as a ratio and lifetime impressions as a counter. Publish observation freshness and quality separately. Never emit zero for missing readings.
 - [ ] Validate exposition with promtool and test scraping with Prometheus, Grafana Alloy (prometheus.scrape) and Telegraf (inputs.prometheus). Document sample configurations and offline behavior. Evaluate remote write only if push is required.
 
 ## Before public release
