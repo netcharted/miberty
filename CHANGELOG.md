@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Embedded a live device dashboard at / in API mode, including Whisper history, three YAML skins, native CSV and stale-state handling.
+
 - Added an opt-in read-only API for recorded devices, latest metrics and bounded UTC history.
 
 - Added a local Net-SNMP GET collector for fixed AXIS and HP profiles with embedded go-whisper history and a separate metadata archive per series. Restart both processes to use the new empty store.

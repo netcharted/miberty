@@ -20,6 +20,7 @@ func routes(version string, db *store) http.Handler {
 	if db == nil {
 		mux.HandleFunc("GET /readyz", response("status", "ready"))
 	} else {
+		dashboard(mux)
 		mux.HandleFunc("GET /readyz", db.ready)
 		mux.HandleFunc("GET /api/v1/devices", db.devices)
 		mux.HandleFunc("GET /api/v1/devices/{id}/latest", db.samples)

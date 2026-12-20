@@ -22,7 +22,7 @@ curl -fsS http://127.0.0.1:8161/readyz
 curl -fsS http://127.0.0.1:8161/api/v1/version
 ```
 
-Expect `{"status":"ok"}`, `{"status":"ready"}` and `{"version":"dev"}`. Readiness currently covers HTTP only. The root URL returns 404. Stop with Ctrl-C or `docker compose down`. Keep the unauthenticated development service on loopback.
+Expect `{"status":"ok"}`, `{"status":"ready"}` and `{"version":"dev"}`. Readiness currently covers HTTP only. Without storage the root URL returns 404. Stop with Ctrl-C or `docker compose down`. Keep the unauthenticated development service on loopback.
 
 ## Local collector (macOS and Linux)
 
@@ -47,9 +47,19 @@ The collector creates a private `MIBerty/whisper` directory under the user confi
 
 For each full OID the last observation in a minute wins. Retention is one minute for seven days, five minutes for 90 days and one hour for 365 days. Both archives per series use Last and a 50% coverage threshold for rollups. Each pair takes about 1.025 MiB plus a device catalog. See [storage details](docs/architecture.md).
 
+## Live dashboard
+
+Run `make live` and `make api` in separate terminals. Open [MIBerty](http://127.0.0.1:8161/) on the API server. The Go binary embeds the HTML, CSS, SVG chart code and skin editor. No frontend build, CDN or browser credentials are needed. Restart the API after rebuilding the binary.
+
+- Select a device, then select a metric card or legend item to isolate its history. Click it again to reset. For printers, choose the lifetime counter to switch from toner percentages to impressions.
+- Inspect points by hovering or using the arrow keys. The time windows span 15 minutes to 24 hours. UTC gaps remain blank. Readings older than 150 seconds are marked stale. The dashboard refreshes every 30 seconds while visible and labels cached data if the API fails.
+- Switch Celsius and Fahrenheit for display. CSV exports all measurements in the selected device window using original units. Use OID for full instance details.
+- Choose Enterprise, Homelab or Operator. Skins opens the YAML editor with import, preview and local save. Edit built-ins in [skins](docs/prototypes/skins/README.md) and run `python3 docs/prototypes/sync-skins.py` to update both dashboards.
+- Run `node scripts/dashboard-test.cjs` for offline interaction tests.
+
 ## Local REST API
 
-Keep the collector running and start `make api` in another terminal. This runs the HTTP server on loopback with `-db auto`. For a custom directory pass the same `-db /absolute/path/to/whisper` to both binaries. The API opens the archives read-only. Keep it on loopback because it has no authentication. The offline HTML prototype still uses embedded data.
+Keep the collector running and start `make api` in another terminal. This runs the HTTP server on loopback with `-db auto`. For a custom directory pass the same `-db /absolute/path/to/whisper` to both binaries. The API opens the archives read-only. Keep it on loopback because it has no authentication. Open [the dashboard](http://127.0.0.1:8161/) on this server. The standalone design prototype remains separate.
 
 ```sh
 curl -fsS http://127.0.0.1:8161/api/v1/devices

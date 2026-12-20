@@ -23,7 +23,8 @@
 - [x] Verify /healthz stays available when the archive directory is missing.
 - [ ] Add recovery tests for interrupted multi-file writes and compact unused descriptor versions.
 - [x] Serve recorded devices, latest readings and bounded history from the local Whisper collector.
-- [ ] Add a Svelte chart using ECharts. Show stale readings as gaps.
+- [x] Serve live charts with gaps and stale indicators from the API binary using native SVG.
+- [ ] Evaluate Svelte and ECharts for larger dashboards after measuring the embedded UI.
 - [ ] Add writable storage to Compose and make readiness reflect archive availability.
 - [ ] Verify the chart with an opt-in lab test. Document CPU, memory and bytes written over 24 hours.
 

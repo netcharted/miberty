@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MIBerty • Live monitoring</title>
+<link rel="stylesheet" href="/dashboard.css"></head>
+<body class="B">
+<header>
+<div class="logo"><svg width="34" height="32" viewBox="0 0 36 32" aria-hidden="true"><path d="M3 26V6l15 16L33 6v20" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/><circle cx="18" cy="7" r="3.5" fill="currentColor"/></svg>MIBerty</div>
+<nav class="tog" aria-label="Dashboard skin" id="modes"></nav>
+<div class="row"><button id="skins" class="outlined" aria-label="Open skin studio"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5h7m3 0h6M2 15h3m4 0h9"/><circle cx="11" cy="5" r="2"/><circle cx="7" cy="15" r="2"/></svg>Skins</button><button class="outlined" id="refresh" title="Refresh readings"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 4v6h-6M3 20v-6h6M4 9a9 9 0 0 1 16-2l1 3M3 14l1 3a9 9 0 0 0 16-2"/></svg>Refresh</button></div>
+</header>
+<div id="studio" hidden role="region" aria-label="Skin editor">
+ <div class="between"><h2>Skin studio</h2><button class="outlined" id="cancel" aria-label="Cancel and close">✕</button></div>
+ <div class="row"><select id="library" aria-label="Choose a skin"></select><button class="outlined" id="duplicate">Duplicate</button><button id="remove" aria-label="Delete selected custom skin">Delete</button></div>
+ <div class="between"><span class="label">YAML · v1</span><div class="row"><button id="importSkin">Import</button><input type="file" id="pick" hidden accept=".yaml,.yml"><button id="exportSkin">Export YAML ↓</button></div></div>
+ <textarea id="yaml" aria-label="Skin YAML" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+ <p>Use two spaces and quote hex colors. Duplicate a built-in to customize it. Escape cancels preview.</p>
+ <div id="response" role="status" aria-live="polite"></div>
+ <div class="between bottom"><button id="revert">Cancel</button><div class="row"><button id="preview" class="outlined">Preview</button><button class="call" id="apply">Apply &amp; save</button></div></div>
+</div>
+<div id="notice" role="status" hidden></div>
+<main>
+<aside>
+<div class="between"><h2>Devices</h2><span class="count" id="count"></span></div>
+<label class="search"><svg viewBox="0 0 20 20" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="8" cy="8" r="5.8"/><path d="m12 12 6 6"/></svg><input type="search" placeholder="Find a device" id="query" aria-label="Search devices"></label>
+<div class="list" id="list"></div>
+<div class="divider"><span class="label">Collection</span><span id="live" class="chip" role="status">Connecting…</span></div>
+<p id="summary" class="description"></p>
+</aside>
+<section>
+<div id="message" role="status" class="panel">Reading devices…</div>
+<div id="content" hidden>
+<div id="heading"></div>
+<div id="metrics" class="metrics"></div>
+<div class="panel" id="toners" hidden></div><div class="panel plot" id="plotPanel">
+<div class="between graphhead"><div><h2 id="graphTitle">Temperature history</h2><small id="period"></small></div><div class="row controls"><div class="tog range" id="ranges"></div><button id="unit" class="outlined" aria-label="Change temperature unit"></button></div></div>
+<div id="legend" class="row"></div><div class="chart" id="chart"></div>
+<div class="between chartfoot"><span id="explain"></span><span>UTC · Whisper</span></div>
+</div>
+<div class="panel inventory">
+<div class="between tabletitle"><h2 id="tableTitle">Sensor readings</h2><button class="outlined" id="export"><svg width="15" height="15" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M10 1v12m-5-5 5 5 5-5M3 13v5h14v-5"/></svg>Export CSV</button></div>
+<div class="tablewrap" tabindex="0" aria-label="Scroll sensor readings" id="inventory"></div>
+</div>
+</div></section>
+</main>
+<footer class="between"><span>MIBerty · Netcharted Engineering</span><span id="foot"></span></footer>
+<dialog id="modal"><div class="between"><h2 id="title"></h2><button class="outlined" id="close" aria-label="Close dialog">✕</button></div><div id="details"></div></dialog>
+<script src="/skins.js"></script>
+<script src="/dashboard.js"></script></body></html>

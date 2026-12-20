@@ -20,4 +20,4 @@ Use a shared validator for UI, REST and YAML. Standalone mode should persist con
 
 ## Presentation and delivery
 
-Serve embedded Svelte assets and ECharts from the same process. No CDN. Evaluate alert transitions locally and queue Apprise notifications independently of polling. Publish only opted-in readings to Home Assistant through MQTT Discovery. Reconnects must preserve stable IDs. A disconnected broker must never block collection.
+The Go API embeds a same-origin HTML dashboard using native JavaScript and SVG. It reads the existing device endpoints and needs no CDN. Evaluate alert transitions locally and queue Apprise notifications independently of polling. Publish only opted-in readings to Home Assistant through MQTT Discovery. Reconnects must preserve stable IDs. A disconnected broker must never block collection.
