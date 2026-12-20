@@ -44,3 +44,9 @@ node_modules/
 .vscode/
 *.swp
 *~
+
+# Local Whisper archives and metadata
+/whisper/
+*.wsp
+**/catalog.json
+.snapshot-*

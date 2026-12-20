@@ -3,17 +3,17 @@ package main
 import (
 	"context"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"testing"
+	"time"
+
+	"github.com/netcharted/miberty/internal/history"
 )
 
 func TestReplay(t *testing.T) {
-	if _, err := exec.LookPath("sqlite3"); err != nil {
-		t.Skip("sqlite3 CLI unavailable")
-	}
 	root := t.TempDir()
-	db := filepath.Join(root, "test.sqlite")
+	db := history.Store(filepath.Join(root, "archive"))
+	now := time.Now().UTC().Truncate(time.Minute)
 	script := `#!/bin/sh
 test -s "$SNMPCONFPATH/snmp.conf" || exit 1
 case "$1" in
@@ -33,19 +33,33 @@ esac
 		if err := os.WriteFile(filepath.Join(root, d.ID, "snmp.conf"), []byte("# mock"), 0600); err != nil {
 			t.Fatal(err)
 		}
-		for range 2 {
+		for i := 2; i > 0; i-- {
 			metrics, err := poll(context.Background(), root, d)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := save(context.Background(), db, d.ID, metrics); err != nil {
+			if err := db.Save(d.ID, now.Add(-time.Duration(i)*time.Minute), metrics); err != nil {
 				t.Fatal(err)
 			}
 		}
 	}
-	out, err := exec.Command("sqlite3", "-init", "/dev/null", db, `pragma journal_mode; select count(*),count(distinct ts),sum(unit='impressions' and value=4591),sum(round(json_extract(metric,'$.percent'))=6),sum(device='camera') from samples where quality='ok';`).CombinedOutput()
-	if err != nil || string(out) != "wal\n16|4|2|2|6\n" {
-		t.Fatalf("%s %v", out, err)
+	for id, want := range map[string]int{"camera": 6, "printer": 10} {
+		rows, err := db.Read(id, "", now.Add(-3*time.Minute), now)
+		if err != nil || len(rows) != want {
+			t.Fatalf("%s got %d: %v", id, len(rows), err)
+		}
+		for _, r := range rows {
+			m := r.Metric
+			if m.Quality != "ok" || m.Value == nil {
+				t.Fatal(m)
+			}
+			if m.Unit == "impressions" && *m.Value != 4591 {
+				t.Fatal(m)
+			}
+			if m.Name == "prtMarkerSuppliesLevel" && m.Index == "1.1" && (m.Percent == nil || *m.Percent < 5.99 || *m.Percent > 6.01) {
+				t.Fatal(m)
+			}
+		}
 	}
 }
 

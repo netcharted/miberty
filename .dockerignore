@@ -4,3 +4,6 @@
 !cmd/**
 !internal/
 !internal/**
+
+!vendor/
+!vendor/**

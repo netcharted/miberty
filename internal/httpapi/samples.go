@@ -1,17 +1,16 @@
 package httpapi
 
 import (
-	"context"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"net/http"
 	"net/url"
-	"os/exec"
 	"regexp"
-	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/netcharted/miberty/internal/history"
 )
 
 type store struct {
@@ -35,38 +34,21 @@ func fail(w http.ResponseWriter, code int, msg string) {
 	reply(w, code, map[string]string{"error": msg})
 }
 
-// Limit simultaneous CLI processes and avoid loading user SQLite startup scripts.
-func (s *store) read(w http.ResponseWriter, r *http.Request, sql string) json.RawMessage {
-	select {
-	case s.slots <- struct{}{}:
-		defer func() { <-s.slots }()
-	default:
-		fail(w, 503, "database busy")
-		return nil
-	}
-	ctx, cancel := context.WithTimeout(r.Context(), 4*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "sqlite3", "-batch", "-bail", "-readonly", "-init", "/dev/null", s.path, sql)
-	out, err := cmd.Output()
-	if err != nil || !json.Valid(out) {
-		fail(w, 503, "samples unavailable")
-		return nil
-	}
-	return out
-}
-
 func (s *store) ready(w http.ResponseWriter, r *http.Request) {
-	if s.read(w, r, "SELECT EXISTS(SELECT device,ts,oid,metric FROM samples LIMIT 1);") != nil {
-		reply(w, 200, map[string]string{"status": "ready"})
+	if _, err := history.Store(s.path).Devices(); err != nil {
+		fail(w, 503, "samples unavailable")
+		return
 	}
+	reply(w, 200, map[string]string{"status": "ready"})
 }
 
 func (s *store) devices(w http.ResponseWriter, r *http.Request) {
-	data := s.read(w, r, `SELECT json_group_array(json_object('id',device,'last_seen',last_seen,'series',n))
- FROM (SELECT device,max(ts) AS last_seen,count(distinct oid) AS n FROM samples GROUP BY device ORDER BY device);`)
-	if data != nil {
-		reply(w, 200, map[string]json.RawMessage{"devices": data})
+	data, err := history.Store(s.path).Devices()
+	if err != nil {
+		fail(w, 503, "samples unavailable")
+		return
 	}
+	reply(w, 200, map[string]any{"devices": data})
 }
 
 type window struct {
@@ -125,51 +107,41 @@ func parseWindow(raw string, history bool) (window, bool) {
 
 func (s *store) samples(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	history := strings.HasSuffix(r.URL.Path, "/history")
-	p, ok := parseWindow(r.URL.RawQuery, history)
+	historical := strings.HasSuffix(r.URL.Path, "/history")
+	p, ok := parseWindow(r.URL.RawQuery, historical)
 	if !ok || !deviceID.MatchString(id) {
 		fail(w, 400, "invalid device or query")
 		return
 	}
-	// Only allowlisted IDs, numeric OIDs, normalized UTC times and integers enter SQL.
-	where := "device='" + id + "'"
-	if p.OID != "" {
-		where += " AND oid='" + p.OID + "'"
-	}
-	var rows string
-	if history {
-		rows = fmt.Sprintf("SELECT ts,metric FROM samples WHERE %s AND ts>='%s' AND ts<'%s' ORDER BY ts DESC,oid LIMIT %d", where, p.From, p.To, p.Limit+1)
-	} else {
-		rows = fmt.Sprintf(`SELECT s.ts,s.metric FROM samples s JOIN
- (SELECT device,oid,max(ts) AS ts FROM samples WHERE %s GROUP BY device,oid)
- USING(device,oid,ts) ORDER BY s.oid LIMIT %d`, where, p.Limit+1)
-	}
-	data := s.read(w, r, fmt.Sprintf(`SELECT CASE WHEN EXISTS(SELECT 1 FROM samples WHERE device='%s')
- THEN (SELECT json_group_array(json_object('ts',ts,'metric',json(metric))) FROM (%s))
- ELSE 'null' END;`, id, rows))
-	if data == nil {
+	select {
+	case s.slots <- struct{}{}:
+		defer func() { <-s.slots }()
+	default:
+		fail(w, 503, "store busy")
 		return
 	}
-	var samples []json.RawMessage
-	if err := json.Unmarshal(data, &samples); err != nil {
-		fail(w, 503, "invalid samples")
-		return
+	var from, to time.Time
+	if historical {
+		from, _ = time.Parse(stamp, p.From)
+		to, _ = time.Parse(stamp, p.To)
 	}
-	if samples == nil {
+	samples, err := history.Store(s.path).Read(id, p.OID, from, to)
+	if errors.Is(err, history.ErrUnknown) {
 		fail(w, 404, "device not found")
+		return
+	}
+	if err != nil {
+		fail(w, 503, "samples unavailable")
 		return
 	}
 	truncated := len(samples) > p.Limit
 	if truncated {
-		samples = samples[:p.Limit]
-	}
-	if history {
-		slices.Reverse(samples)
+		samples = samples[len(samples)-p.Limit:]
 	}
 	reply(w, 200, struct {
 		Device string `json:"device"`
 		window
-		Truncated bool              `json:"truncated"`
-		Samples   []json.RawMessage `json:"samples"`
+		Truncated bool             `json:"truncated"`
+		Samples   []history.Sample `json:"samples"`
 	}{id, p, truncated, samples})
 }

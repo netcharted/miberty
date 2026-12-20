@@ -4,7 +4,7 @@
 
 - Added an opt-in read-only API for recorded devices, latest metrics and bounded UTC history.
 
-- Added a local Net-SNMP GET collector for fixed AXIS and HP profiles with SQLite WAL history.
+- Added a local Net-SNMP GET collector for fixed AXIS and HP profiles with embedded go-whisper history and a separate metadata archive per series. Restart both processes to use the new empty store.
 
 - Added the Go HTTP service with liveness, readiness and version endpoints.
 - Added a local container build, CI checks and an offline AXIS temperature fixture.

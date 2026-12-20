@@ -4,7 +4,7 @@
 
 MIBerty is a self-hosted SNMP monitoring project by Netcharted. The goal is to let you import a vendor MIB, explore a device, select a few readings, and see their history without running a separate database or dashboard service.
 
-**Pre-alpha.** The current build decodes AXIS and Printer-MIB walks and serves a read-only metrics API. A separate local collector supports two fixed profiles and SQLite. Use `make api` to read the collector database. There is no published container image yet.
+**Pre-alpha.** The current build decodes AXIS and Printer-MIB walks and serves a read-only metrics API. A separate local collector supports two fixed profiles and embedded go-whisper. Use `make api` to read the collector archives. There is no published container image yet.
 
 ## Run locally
 
@@ -26,7 +26,7 @@ Expect `{"status":"ok"}`, `{"status":"ready"}` and `{"version":"dev"}`. Readines
 
 ## Local collector (macOS and Linux)
 
-Install Net-SNMP (snmpget) and sqlite3 with JSON support. The development collector uses these local tools to keep the Go service dependency-free. It runs separately from the HTTP server, container and offline dashboard.
+Install Net-SNMP (snmpget). The collector uses vendored go-whisper for storage. It runs separately from the HTTP server, container and offline dashboard.
 
 Create a private directory named `private/live` with a `devices.json` array. Use your own IPv4 addresses in place of the documentation addresses.
 
@@ -41,11 +41,15 @@ For each ID, create `private/live/<id>/snmp.conf` with mode 600 and a Net-SNMP d
 
 Run `make live-once` for a single pass or `make live` for continuous collection until Ctrl-C. The collector issues one GET per device with a two-second timeout and one retry, then waits 60 seconds after the round. The fixed AXIS profile reads status and temperature for 1.1 through 1.3. The HP profile reads marker 1.1 and supplies 1.1 through 1.4. These indexes match the fixtures. A failed GET leaves a gap.
 
-Successful snapshots append to the SQLite WAL database in the user configuration directory under `MIBerty/samples.sqlite` (on macOS, `~/Library/Application Support/MIBerty/samples.sqlite`). Override with `-db`. The samples table stores UTC timestamps, device IDs, OIDs, values, units, quality and full metric JSON. There is no automatic retention yet.
+### Local history
+
+The collector creates a private `MIBerty/whisper` directory under the user configuration directory (on macOS, `~/Library/Application Support/MIBerty/whisper`). Use a local filesystem that supports advisory locks. Stop any earlier collector and API before rebuilding both. The new store starts empty. Previous database files remain untouched and are not imported.
+
+For each full OID the last observation in a minute wins. Retention is one minute for seven days, five minutes for 90 days and one hour for 365 days. Both archives per series use Last and a 50% coverage threshold for rollups. Each pair takes about 1.025 MiB plus a device catalog. See [storage details](docs/architecture.md).
 
 ## Local REST API
 
-Keep the collector running and start `make api` in another terminal. This runs the HTTP server on loopback with `-db auto`. For a custom database use `./bin/miberty -db /absolute/path/to/samples.sqlite`. The API uses the local sqlite3 CLI in read-only mode. Keep it on loopback because it has no authentication. The offline HTML prototype still uses embedded data.
+Keep the collector running and start `make api` in another terminal. This runs the HTTP server on loopback with `-db auto`. For a custom directory pass the same `-db /absolute/path/to/whisper` to both binaries. The API opens the archives read-only. Keep it on loopback because it has no authentication. The offline HTML prototype still uses embedded data.
 
 ```sh
 curl -fsS http://127.0.0.1:8161/api/v1/devices
@@ -56,8 +60,8 @@ curl -fsS 'http://127.0.0.1:8161/api/v1/devices/lab-camera/history?limit=60&oid=
 - `GET /api/v1/devices` lists recorded IDs, UTC last_seen and distinct series counts.
 - `GET /api/v1/devices/{id}/latest` returns the last sample for each full OID. Check each sample's own ts for freshness.
 - `GET /api/v1/devices/{id}/history` defaults to the last hour. Pass RFC 3339 from (inclusive) and to (exclusive), up to seven days apart. The newest limit rows (1–10000, default 10000) across series are returned oldest first. Narrow the window if truncated is true.
-- Both sample routes accept an optional numeric oid with its leading dot. Each samples entry contains ts and the original metric object. Missing polls leave gaps. An empty result for a known device is an empty array.
-- Invalid filters return 400, unknown devices 404 and unavailable storage 503. With a database configured, /readyz checks the samples table. /healthz stays independent. Without -db the server only exposes its original service endpoints.
+- Both sample routes accept an optional numeric oid with its leading dot. Each entry includes ts and metric. History uses UTC bucket starts. Latest retains exact observation timestamps. A query spanning tiers uses the coarsest required resolution. Missing polls leave gaps. An empty result for a known device is an empty array.
+- Invalid filters return 400, unknown devices 404 and unavailable storage 503. With storage configured, `/readyz` checks directory and catalog access. `GET /healthz` returns HTTP 200 and `{"status":"ok"}` even if storage is unavailable. Without -db the server only exposes its original service endpoints.
 
 ## Try the AXIS decoder
 

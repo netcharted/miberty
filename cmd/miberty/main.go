@@ -23,7 +23,7 @@ var version = "dev"
 func main() {
 	metrics := flag.Bool("metrics-walk", false, "decode AXIS and Printer-MIB numeric walks as native metrics")
 	axis := flag.Bool("axis-walk", false, "decode numeric AXIS temperature walk from stdin as JSON")
-	db := flag.String("db", "", "read-only samples database (auto for local collector)")
+	db := flag.String("db", "", "read-only Whisper directory (auto for local collector)")
 	addr := flag.String("listen", "127.0.0.1:8161", "HTTP listen address")
 	showVersion := flag.Bool("version", false, "print build version")
 	flag.Parse()
@@ -61,7 +61,7 @@ func main() {
 			if err != nil {
 				log.Fatal("cannot locate user configuration directory")
 			}
-			*db = filepath.Join(base, "MIBerty", "samples.sqlite")
+			*db = filepath.Join(base, "MIBerty", "whisper")
 		}
 		handler = httpapi.WithSamples(version, *db)
 	}

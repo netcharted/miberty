@@ -17,13 +17,21 @@
 ## First live graph
 
 - [ ] Validate the [draft configuration](examples/miberty.example.yaml) and reject duplicate IDs or missing secret files.
-- [ ] Evaluate GoSNMP and a SQLite driver against cross-compilation and licensing requirements.
-- [ ] Add a cancellable read-only poller with timeouts, bounded retries and no overlapping polls per device.
-- [ ] Store samples in SQLite WAL with UTC timestamps, units and quality. Test migration and restart with a temporary database.
-- [x] Serve recorded devices, latest readings and bounded history from the local SQLite collector.
+- [ ] Evaluate GoSNMP against cross-compilation and licensing requirements.
+- [x] Add a cancellable read-only poller with timeouts, bounded retries and no overlapping polls per device.
+- [x] Persist samples in Whisper with UTC buckets, units and quality. Test reopen and gaps.
+- [x] Verify /healthz stays available when the archive directory is missing.
+- [ ] Add recovery tests for interrupted multi-file writes and compact unused descriptor versions.
+- [x] Serve recorded devices, latest readings and bounded history from the local Whisper collector.
 - [ ] Add a Svelte chart using ECharts. Show stale readings as gaps.
-- [ ] Add writable storage to Compose and make readiness reflect database startup.
+- [ ] Add writable storage to Compose and make readiness reflect archive availability.
 - [ ] Verify the chart with an opt-in lab test. Document CPU, memory and bytes written over 24 hours.
+
+## Metrics export
+
+- [ ] Add an opt-in Prometheus /metrics scrape endpoint with HELP and TYPE, stable metric names and bounded device and instance labels. Keep credentials, addresses and free-form descriptions out of labels.
+- [ ] Export temperatures in Celsius, toner as a ratio and lifetime impressions as a counter. Publish observation freshness and quality separately. Never emit zero for missing readings.
+- [ ] Validate exposition with promtool and test scraping with Prometheus, Grafana Alloy (prometheus.scrape) and Telegraf (inputs.prometheus). Document sample configurations and offline behavior. Evaluate remote write only if push is required.
 
 ## Before public release
 

@@ -1,10 +1,9 @@
-// Command miberty-poll runs a local, read-only collector using Net-SNMP and SQLite.
+// Command miberty-poll runs a local, read-only collector using Net-SNMP and Whisper.
 package main
 
 import (
 	"bytes"
 	"context"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -19,6 +18,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/netcharted/miberty/internal/history"
 	"github.com/netcharted/miberty/internal/snmp"
 )
 
@@ -93,41 +93,10 @@ func poll(ctx context.Context, dir string, d device) ([]snmp.Metric, error) {
 	return metrics, nil
 }
 
-func save(ctx context.Context, path, id string, metrics []snmp.Metric) error {
-	if !validID.MatchString(id) || len(metrics) == 0 {
-		return errors.New("invalid snapshot")
-	}
-	data, err := json.Marshal(metrics)
-	if err != nil {
-		return err
-	}
-	ctx, cancel := context.WithTimeout(ctx, 6*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "sqlite3", "-batch", "-bail", "-init", "/dev/null", path)
-	cmd.Stdin = strings.NewReader(fmt.Sprintf(`PRAGMA busy_timeout=3000;
-PRAGMA journal_mode=WAL;
-BEGIN IMMEDIATE;
-CREATE TABLE IF NOT EXISTS samples (
- device TEXT NOT NULL, ts TEXT NOT NULL, oid TEXT NOT NULL,
- value INTEGER, unit TEXT NOT NULL, quality TEXT NOT NULL, metric TEXT NOT NULL,
- PRIMARY KEY(device,oid,ts)
-);
-INSERT INTO samples(device,ts,oid,value,unit,quality,metric)
- SELECT '%s','%s',json_extract(value,'$.oid'),json_extract(value,'$.value'),
- json_extract(value,'$.unit'),json_extract(value,'$.quality'),value
- FROM json_each(CAST(X'%s' AS TEXT));
-COMMIT;
-`, id, time.Now().UTC().Format("2006-01-02T15:04:05.000000000Z"), hex.EncodeToString(data)))
-	if cmd.Run() != nil {
-		return errors.New("SQLite write failed")
-	}
-	return nil
-}
-
 func run(ctx context.Context) error {
 	once := flag.Bool("once", false, "collect one snapshot and exit")
 	dir := flag.String("config", "private/live", "device configuration directory")
-	db := flag.String("db", "", "local SQLite path")
+	db := flag.String("db", "", "Whisper directory")
 	flag.Parse()
 	root, err := filepath.Abs(*dir)
 	if err != nil || strings.Contains(root, ":") {
@@ -137,22 +106,21 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, name := range []string{"sqlite3", "snmpget"} {
-		if _, err := exec.LookPath(name); err != nil {
-			return fmt.Errorf("missing %s", name)
-		}
+	if _, err := exec.LookPath("snmpget"); err != nil {
+		return errors.New("missing snmpget")
 	}
 	if *db == "" {
 		base, err := os.UserConfigDir()
 		if err != nil {
 			return err
 		}
-		*db = filepath.Join(base, "MIBerty", "samples.sqlite")
+		*db = filepath.Join(base, "MIBerty", "whisper")
 	}
-	if err := os.MkdirAll(filepath.Dir(*db), 0700); err != nil {
+	if err := os.MkdirAll(*db, 0700); err != nil {
 		return err
 	}
 	for {
+		next := time.Now().Add(time.Minute)
 		failed := false
 		for _, d := range list {
 			if ctx.Err() != nil {
@@ -160,7 +128,7 @@ func run(ctx context.Context) error {
 			}
 			metrics, err := poll(ctx, root, d)
 			if err == nil {
-				err = save(ctx, *db, d.ID, metrics)
+				err = history.Store(*db).Save(d.ID, time.Now(), metrics)
 			}
 			if ctx.Err() != nil {
 				return nil
@@ -190,10 +158,11 @@ func run(ctx context.Context) error {
 		select {
 		case <-ctx.Done():
 			return nil
-		case <-time.After(time.Minute):
+		case <-time.After(time.Until(next)):
 		}
 	}
 }
+
 func main() {
 	syscall.Umask(0077)
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
