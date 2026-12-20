@@ -22,7 +22,7 @@ curl -fsS http://127.0.0.1:8161/readyz
 curl -fsS http://127.0.0.1:8161/api/v1/version
 ```
 
-Expect `{"status":"ok"}`, `{"status":"ready"}` and `{"version":"dev"}`. Readiness currently covers HTTP only. Without storage the root URL returns 404. Stop with Ctrl-C or `docker compose down`. Keep the unauthenticated development service on loopback.
+Expect `{"status":"ok"}`, `{"status":"ready"}` and `{"version":"dev"}`. With no archive configured, readiness covers HTTP only. Without storage the root URL returns 404. Stop with Ctrl-C or `docker compose down`. Keep the unauthenticated development service on loopback.
 
 ## Local collector (macOS and Linux)
 
@@ -46,6 +46,8 @@ Run `make live-once` for a single pass or `make live` for continuous collection 
 The collector creates a private `MIBerty/whisper` directory under the user configuration directory (on macOS, `~/Library/Application Support/MIBerty/whisper`). Use a local filesystem that supports advisory locks. Stop any earlier collector and API before rebuilding both. The new store starts empty. Previous database files remain untouched and are not imported.
 
 If collection stops between archive writes, the next save for that device replays the pending readings. Until then, history for that device is unavailable.
+
+Once a day at most, the collector removes unused metadata versions from active series. Existing archives need no migration.
 
 For each full OID the last observation in a minute wins. Retention is one minute for seven days, five minutes for 90 days and one hour for 365 days. Both archives per series use Last and a 50% coverage threshold for rollups. Each pair takes about 1.025 MiB plus a device catalog. See [storage details](docs/architecture.md).
 

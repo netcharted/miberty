@@ -22,7 +22,7 @@
 - [x] Persist samples in Whisper with UTC buckets, units and quality. Test reopen and gaps.
 - [x] Verify /healthz stays available when the archive directory is missing.
 - [x] Test recovery between Whisper archive and catalog writes (TestInterruptedWrite).
-- [ ] Compact unused descriptor versions.
+- [x] Compact unused descriptor versions across all retention tiers (TestCompactDescriptors and TestCompactKeepsRollups).
 - [x] Serve recorded devices, latest readings and bounded history from the local Whisper collector.
 - [x] Serve live charts with gaps and stale indicators from the API binary using native SVG.
 - [ ] Evaluate Svelte and ECharts for larger dashboards after measuring the embedded UI.

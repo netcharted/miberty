@@ -31,8 +31,9 @@ type Device struct {
 	Series   int       `json:"series"`
 }
 type series struct {
-	Latest   Sample
-	Variants []snmp.Metric
+	Latest      Sample
+	Variants    []*snmp.Metric
+	CompactedAt int64 `json:",omitempty"`
 }
 type catalog map[string]*series
 
@@ -145,10 +146,15 @@ func (x *series) record(dir string, ts time.Time, m snmp.Metric) error {
 	desc := m
 	desc.Value = nil
 	desc.Percent = nil
-	idx := slices.IndexFunc(x.Variants, func(v snmp.Metric) bool { return reflect.DeepEqual(v, desc) })
+	idx := slices.IndexFunc(x.Variants, func(v *snmp.Metric) bool { return reflect.DeepEqual(v, &desc) })
 	if idx < 0 {
-		idx = len(x.Variants)
-		x.Variants = append(x.Variants, desc)
+		idx = slices.Index(x.Variants, nil)
+		if idx < 0 {
+			idx = len(x.Variants)
+			x.Variants = append(x.Variants, &desc)
+		} else {
+			x.Variants[idx] = &desc
+		}
 	}
 	base := archive(dir, m.OID)
 	value := float64(missing)
@@ -162,6 +168,58 @@ func (x *series) record(dir string, ts time.Time, m snmp.Metric) error {
 		return err
 	}
 	x.Latest = Sample{ts.UTC(), m}
+	now := time.Now()
+	if len(x.Variants) > 1 && now.Sub(time.Unix(x.CompactedAt, 0)) >= 24*time.Hour {
+		return x.compact(base+".meta.wsp", now, idx)
+	}
+	return nil
+}
+
+func (x *series) validIndex(key float64) bool {
+	return key >= 0 && key < float64(len(x.Variants)) && math.Trunc(key) == key && x.Variants[int(key)] != nil
+}
+
+// Scan each tier separately. A single year-long fetch misses descriptors
+// that exist only in the minute or five-minute archive.
+func (x *series) compact(path string, now time.Time, latest int) error {
+	mode := os.O_RDONLY
+	w, err := wsp.OpenWithOptions(path, &wsp.Options{OpenFileFlag: &mode, Now: func() time.Time { return now }})
+	if err != nil {
+		return err
+	}
+	defer w.Close()
+	used := make([]bool, len(x.Variants))
+	used[latest] = true
+	for _, tier := range w.Retentions() {
+		end := int(now.Unix())
+		points, err := w.Fetch(end-tier.MaxRetention(), end)
+		if err != nil {
+			return err
+		}
+		if points == nil || points.Step() != tier.SecondsPerPoint() || len(points.Values()) != tier.NumberOfPoints() {
+			return errInvalid
+		}
+		for _, key := range points.Values() {
+			if math.IsNaN(key) {
+				continue
+			}
+			if !x.validIndex(key) {
+				return errInvalid
+			}
+			used[int(key)] = true
+		}
+	}
+	// Keep live indexes stable so only the catalog needs replacing.
+	n := 0
+	for i, keep := range used {
+		if keep {
+			n = i + 1
+		} else {
+			x.Variants[i] = nil
+		}
+	}
+	x.Variants = x.Variants[:n]
+	x.CompactedAt = now.Unix()
 	return nil
 }
 
@@ -283,10 +341,10 @@ func (x *series) history(dir string, from, to, now time.Time) ([]Sample, error) 
 			continue
 		}
 		key := meta.Values()[i]
-		if math.IsNaN(key) || key < 0 || key >= float64(len(x.Variants)) || math.Trunc(key) != key {
+		if !x.validIndex(key) {
 			return nil, errInvalid
 		}
-		m := x.Variants[int(key)]
+		m := *x.Variants[int(key)]
 		if v != float64(missing) {
 			n := int64(v)
 			m.Value = &n

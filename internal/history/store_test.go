@@ -126,3 +126,64 @@ func pendingData(t *testing.T, ts time.Time, m snmp.Metric) []byte {
 	}
 	return b
 }
+
+func TestCompactDescriptors(t *testing.T) {
+	s := Store(t.TempDir())
+	now := time.Now().UTC().Truncate(time.Minute).Add(-2 * time.Minute)
+	value := int64(7)
+	m := snmp.Metric{OID: ".1.2.3", Value: &value, Quality: "ok"}
+	save := func(unit string, ts time.Time) {
+		t.Helper()
+		m.Unit = unit
+		if err := s.Save("lab", ts, []snmp.Metric{m}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save("obsolete", now)
+	save("items", now)
+	c, err := s.load("lab")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c[m.OID].Variants[0] != nil {
+		t.Fatal("overwritten descriptor retained")
+	}
+	save("sheets", now.Add(time.Minute))
+	c, err = s.load("lab")
+	if err != nil {
+		t.Fatal(err)
+	}
+	v := c[m.OID].Variants
+	if len(v) != 2 || v[0].Unit != "sheets" || v[1].Unit != "items" {
+		t.Fatal("descriptor slot was not reused")
+	}
+	rows, err := s.Read("lab", "", now, now.Add(2*time.Minute))
+	if err != nil || len(rows) != 2 || rows[0].Metric.Unit != "items" || rows[1].Metric.Unit != "sheets" {
+		t.Fatal(rows, err)
+	}
+}
+
+func TestCompactKeepsRollups(t *testing.T) {
+	dir := t.TempDir()
+	now := time.Now().UTC()
+	x := series{}
+	for i, age := range []time.Duration{100 * 24 * time.Hour, 10 * 24 * time.Hour, time.Minute} {
+		value := int64(i)
+		m := snmp.Metric{OID: ".1.2", Value: &value, Capacity: &value, Quality: "ok"}
+		if err := x.record(dir, now.Add(-age), m); err != nil {
+			t.Fatal(err)
+		}
+	}
+	x.Variants = append(x.Variants, &snmp.Metric{OID: ".1.2", Quality: "obsolete"})
+	if err := x.compact(archive(dir, ".1.2")+".meta.wsp", now, 2); err != nil {
+		t.Fatal(err)
+	}
+	if len(x.Variants) != 3 {
+		t.Fatal("unused tail retained")
+	}
+	for i, v := range x.Variants {
+		if v == nil || *v.Capacity != int64(i) {
+			t.Fatalf("lost descriptor %d", i)
+		}
+	}
+}

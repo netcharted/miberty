@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The collector now reuses catalog slots after all three Whisper tiers release a descriptor.
+
 - The collector now retries interrupted Whisper writes on the next save for the same device.
 
 - Embedded a live device dashboard at / in API mode, including Whisper history, three YAML skins, native CSV and stale-state handling.
