@@ -1,0 +1,24 @@
+# Engineering backlog
+
+## Implemented — decode the AXIS table offline
+
+- [x] Add a table decoder in `internal/snmp` that consumes typed OID/value pairs. Test the numeric CLI importer with the [walk fixture](testdata/axis-temperature.snmpwalk).
+- [x] Join columns 3 and 4 by their complete index. Verify 1.1 = 35 °C, 1.2 = 20 °C and 1.3 = 43 °C. Each status is 1 (OK).
+- [x] Test shuffled rows, a missing status, an unknown enum, a negative temperature and an unrelated subtree. Never turn a missing value into zero.
+- [x] Demonstrate that 1.1 and 2.1 remain distinct. Keep physical component names unknown.
+
+## First live graph
+
+- [ ] Validate the [draft configuration](examples/miberty.example.yaml) and reject duplicate IDs or missing secret files.
+- [ ] Evaluate GoSNMP and a SQLite driver against cross-compilation and licensing requirements.
+- [ ] Add a cancellable read-only poller with timeouts, bounded retries and no overlapping polls per device.
+- [ ] Store samples in SQLite WAL with UTC timestamps, units and quality. Test migration and restart with a temporary database.
+- [ ] Add a bounded time-range API and a Svelte chart using ECharts. Show stale readings as gaps.
+- [ ] Add writable storage to Compose and make readiness reflect database startup.
+- [ ] Verify the chart with an opt-in lab test. Document CPU, memory and bytes written over 24 hours.
+
+## Before public release
+
+- [ ] Confirm repository namespace and private disclosure channel.
+- [ ] Verify MIB redistribution rights, dependency licenses and secret redaction.
+- [ ] Run CI on a clean checkout and test the published images on both target architectures.

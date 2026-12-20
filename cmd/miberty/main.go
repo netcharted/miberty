@@ -1,0 +1,71 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"log"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/netcharted/miberty/internal/httpapi"
+	"github.com/netcharted/miberty/internal/snmp"
+)
+
+var version = "dev"
+
+func main() {
+	axis := flag.Bool("axis-walk", false, "decode numeric AXIS temperature walk from stdin as JSON")
+	addr := flag.String("listen", "127.0.0.1:8161", "HTTP listen address")
+	showVersion := flag.Bool("version", false, "print build version")
+	flag.Parse()
+	if *showVersion {
+		fmt.Println(version)
+		return
+	}
+	if flag.NArg() != 0 {
+		flag.Usage()
+		os.Exit(2)
+	}
+
+	if *axis {
+		rows, err := snmp.ReadWalk(os.Stdin)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := json.NewEncoder(os.Stdout).Encode(rows); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	srv := &http.Server{
+		Addr:              *addr,
+		Handler:           httpapi.New(version),
+		ReadHeaderTimeout: 5 * time.Second,
+		WriteTimeout:      10 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+	done := make(chan error, 1)
+	go func() { done <- srv.ListenAndServe() }()
+	log.Printf("MIBerty %s starting on %s", version, *addr)
+	select {
+	case err := <-done:
+		log.Fatal(err)
+	case <-ctx.Done():
+		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := srv.Shutdown(shutdown); err != nil {
+			log.Fatal(err)
+		}
+		if err := <-done; !errors.Is(err, http.ErrServerClosed) {
+			log.Fatal(err)
+		}
+	}
+}
