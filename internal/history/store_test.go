@@ -1,6 +1,7 @@
 package history
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -67,4 +68,61 @@ func TestRollup(t *testing.T) {
 	if err != nil || len(rows) != 1 || !rows[0].TS.Equal(start) || *rows[0].Metric.Value != 4294967295 {
 		t.Fatalf("%v %v", rows, err)
 	}
+}
+
+func TestInterruptedWrite(t *testing.T) {
+	for _, suffix := range []string{".meta.wsp", "catalog.json"} {
+		t.Run(suffix, func(t *testing.T) {
+			s := Store(t.TempDir())
+			dir := filepath.Join(string(s), "lab")
+			start := time.Now().UTC().Truncate(time.Minute).Add(-4 * time.Minute)
+			value := int64(12)
+			m := snmp.Metric{OID: ".1.2", Unit: "items", Quality: "ok", Value: &value}
+			save := func(offset time.Duration) error { return s.Save("lab", start.Add(offset), []snmp.Metric{m}) }
+			if err := save(0); err != nil {
+				t.Fatal(err)
+			}
+			path := archive(dir, m.OID) + ".meta.wsp"
+			if suffix == "catalog.json" {
+				path = filepath.Join(dir, suffix)
+			}
+			original, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			value = 13
+			m.Quality = "unknown"
+			if err := save(time.Minute); err != nil {
+				t.Fatal(err)
+			}
+			// Restore the file as it stood before the interrupted replacement.
+			if err := os.WriteFile(path, original, 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "pending.json"), pendingData(t, start.Add(time.Minute), m), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := s.Read("lab", "", start, start.Add(3*time.Minute)); err == nil {
+				t.Fatal("read partial history")
+			}
+			value = 14
+			m.Quality = "ok"
+			if err := save(2 * time.Minute); err != nil {
+				t.Fatal(err)
+			}
+			rows, err := s.Read("lab", "", start, start.Add(3*time.Minute))
+			if err != nil || len(rows) != 3 || *rows[1].Metric.Value != 13 || rows[1].Metric.Quality != "unknown" || *rows[2].Metric.Value != 14 {
+				t.Fatal(rows, err)
+			}
+		})
+	}
+}
+
+func pendingData(t *testing.T, ts time.Time, m snmp.Metric) []byte {
+	t.Helper()
+	b, err := json.Marshal(map[string]any{"ts": ts, "metrics": []snmp.Metric{m}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
 }

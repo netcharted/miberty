@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The collector now retries interrupted Whisper writes on the next save for the same device.
+
 - Embedded a live device dashboard at / in API mode, including Whisper history, three YAML skins, native CSV and stale-state handling.
 
 - Added an opt-in read-only API for recorded devices, latest metrics and bounded UTC history.

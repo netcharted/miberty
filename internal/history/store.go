@@ -153,9 +153,6 @@ func (x *series) record(dir string, ts time.Time, m snmp.Metric) error {
 	base := archive(dir, m.OID)
 	value := float64(missing)
 	if m.Value != nil {
-		if *m.Value < math.MinInt32 || *m.Value > math.MaxUint32 {
-			return errInvalid
-		}
 		value = float64(*m.Value)
 	}
 	if err := update(base+".wsp", ts, value); err != nil {
@@ -171,8 +168,26 @@ func (x *series) record(dir string, ts time.Time, m snmp.Metric) error {
 // Outside the supported Integer32 and Counter32 domain.
 const missing = int64(math.MaxUint32) + 1
 
+type batch struct {
+	TS      time.Time     `json:"ts"`
+	Metrics []snmp.Metric `json:"metrics"`
+}
+
+func (b batch) valid() bool {
+	if b.TS.IsZero() || len(b.Metrics) == 0 {
+		return false
+	}
+	for _, m := range b.Metrics {
+		if m.OID == "" || (m.Value != nil && (*m.Value < math.MinInt32 || *m.Value > math.MaxUint32)) {
+			return false
+		}
+	}
+	return true
+}
+
 func (s Store) Save(id string, ts time.Time, metrics []snmp.Metric) error {
-	if !idPattern.MatchString(id) || len(metrics) == 0 {
+	next := batch{ts.UTC(), metrics}
+	if !idPattern.MatchString(id) || !next.valid() {
 		return errInvalid
 	}
 	f, err := s.lock(true)
@@ -190,26 +205,51 @@ func (s Store) Save(id string, ts time.Time, metrics []snmp.Metric) error {
 	} else if err != nil {
 		return err
 	}
-	for _, m := range metrics {
-		if m.OID == "" {
+	pending := filepath.Join(dir, "pending.json")
+	// Replay before assigning new descriptor indexes. Rewriting the same
+	// minute is safe even if the catalog rename already succeeded.
+	if data, err := os.ReadFile(pending); err == nil {
+		var prev batch
+		if json.Unmarshal(data, &prev) != nil || !prev.valid() {
 			return errInvalid
 		}
+		if err := prev.apply(dir, c); err != nil {
+			return err
+		}
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	if err := replaceJSON(dir, "pending.json", next); err != nil {
+		return err
+	}
+	if err := next.apply(dir, c); err != nil {
+		return err
+	}
+	return os.Remove(pending)
+}
+
+func (b batch) apply(dir string, c catalog) error {
+	for _, m := range b.Metrics {
 		if c[m.OID] == nil {
 			c[m.OID] = &series{}
 		}
-		if err = c[m.OID].record(dir, ts, m); err != nil {
+		if err := c[m.OID].record(dir, b.TS, m); err != nil {
 			return err
 		}
 	}
+	return replaceJSON(dir, "catalog.json", c)
+}
+
+func replaceJSON(dir, name string, data any) error {
 	tmp, err := os.CreateTemp(dir, ".snapshot-")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(tmp.Name())
-	if err = errors.Join(json.NewEncoder(tmp).Encode(c), tmp.Close()); err != nil {
+	if err = errors.Join(json.NewEncoder(tmp).Encode(data), tmp.Close()); err != nil {
 		return err
 	}
-	return os.Rename(tmp.Name(), filepath.Join(dir, "catalog.json"))
+	return os.Rename(tmp.Name(), filepath.Join(dir, name))
 }
 
 func fetch(path string, from, to, now time.Time) (ts *wsp.TimeSeries, err error) {
@@ -277,6 +317,13 @@ func (s Store) Read(id, oid string, from, to time.Time) ([]Sample, error) {
 	c, err := s.load(id)
 	if err != nil {
 		return nil, err
+	}
+	if !from.IsZero() {
+		if _, err := os.Stat(filepath.Join(string(s), id, "pending.json")); err == nil {
+			return nil, errInvalid
+		} else if !os.IsNotExist(err) {
+			return nil, err
+		}
 	}
 	now := time.Now()
 	rows := []Sample{}
