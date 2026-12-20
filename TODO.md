@@ -26,7 +26,7 @@
 - [x] Serve recorded devices, latest readings and bounded history from the local Whisper collector.
 - [x] Serve live charts with gaps and stale indicators from the API binary using native SVG.
 - [ ] Evaluate Svelte and ECharts for larger dashboards after measuring the embedded UI.
-- [ ] Add writable storage to Compose and make readiness reflect archive availability.
+- [x] Persist Compose history and check archive readiness. [CI verified the same samples after container recreation](https://github.com/netcharted/miberty/actions/runs/50584770262).
 - [ ] Verify the chart with an opt-in lab test. Document CPU, memory and bytes written over 24 hours.
 
 ## Metrics export
