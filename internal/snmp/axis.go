@@ -2,7 +2,6 @@
 package snmp
 
 import (
-	"bufio"
 	"errors"
 	"fmt"
 	"io"
@@ -92,26 +91,16 @@ func Temperatures(bindings []Binding) ([]Sensor, error) {
 
 // ReadWalk accepts numeric Net-SNMP output from one AXIS temperature walk.
 func ReadWalk(r io.Reader) ([]Sensor, error) {
-	scan := bufio.NewScanner(r)
+
 	var bindings []Binding
-	for line := 1; scan.Scan(); line++ {
-		if line > 2048 {
-			return nil, errors.New("walk exceeds 2048 lines")
+	err := walkLines(r, func(oid, wire, raw string) error {
+		b, err := integerBinding(oid, wire, raw)
+		if err == nil {
+			bindings = append(bindings, b)
 		}
-		fields := strings.Fields(scan.Text())
-		if len(fields) == 0 {
-			continue
-		}
-		if len(fields) != 4 || fields[1] != "=" || fields[2] != "INTEGER:" {
-			return nil, fmt.Errorf("line %d: expected numeric snmpwalk -On -Oe output", line)
-		}
-		n, err := strconv.ParseInt(fields[3], 10, 32)
-		if err != nil {
-			return nil, fmt.Errorf("line %d: invalid integer", line)
-		}
-		bindings = append(bindings, Binding{fields[0], int32(n)})
-	}
-	if err := scan.Err(); err != nil {
+		return err
+	})
+	if err != nil {
 		return nil, err
 	}
 	return Temperatures(bindings)

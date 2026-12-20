@@ -20,6 +20,7 @@ import (
 var version = "dev"
 
 func main() {
+	metrics := flag.Bool("metrics-walk", false, "decode AXIS and Printer-MIB numeric walks as native metrics")
 	axis := flag.Bool("axis-walk", false, "decode numeric AXIS temperature walk from stdin as JSON")
 	addr := flag.String("listen", "127.0.0.1:8161", "HTTP listen address")
 	showVersion := flag.Bool("version", false, "print build version")
@@ -28,13 +29,19 @@ func main() {
 		fmt.Println(version)
 		return
 	}
-	if flag.NArg() != 0 {
+	if flag.NArg() != 0 || (*axis && *metrics) {
 		flag.Usage()
 		os.Exit(2)
 	}
 
-	if *axis {
-		rows, err := snmp.ReadWalk(os.Stdin)
+	if *axis || *metrics {
+		var rows any
+		var err error
+		if *metrics {
+			rows, err = snmp.ReadMetrics(os.Stdin)
+		} else {
+			rows, err = snmp.ReadWalk(os.Stdin)
+		}
 		if err != nil {
 			log.Fatal(err)
 		}

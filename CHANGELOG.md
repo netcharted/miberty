@@ -6,3 +6,4 @@
 - Added a local container build, CI checks and an offline AXIS temperature fixture.
 - Documented the proposed configuration model and milestones.
 - Added an offline AXIS decoder, example walk and optional verified MIB installer.
+- Added native gauge and Counter32 JSON output, Printer-MIB unit discovery and printer charts in the offline prototype.

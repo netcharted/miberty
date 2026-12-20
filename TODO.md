@@ -7,6 +7,13 @@
 - [x] Test shuffled rows, a missing status, an unknown enum, a negative temperature and an unrelated subtree. Never turn a missing value into zero.
 - [x] Demonstrate that 1.1 and 2.1 remain distinct. Keep physical component names unknown.
 
+## Native measurements
+
+- [x] Preserve full indexes, native units, quality and raw values for AXIS gauges and printer Counter32 snapshots.
+- [x] Keep counter units independent of temperature preferences and suppress increases across uncertain intervals in the prototype.
+- [ ] Confirm supported marker rows on a physical printer with the read-only [test procedure](docs/metrics.md).
+- [ ] Define storage and display rules for Counter64, rate calculation, discontinuities and unit changes before implementing those metric types.
+
 ## First live graph
 
 - [ ] Validate the [draft configuration](examples/miberty.example.yaml) and reject duplicate IDs or missing secret files.

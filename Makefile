@@ -18,3 +18,7 @@ demo: build
 	./bin/miberty -axis-walk < testdata/axis-temperature.snmpwalk
 axis-mibs:
 	sh scripts/axis-mibs.sh
+
+.PHONY: demo-printer
+demo-printer: build
+	./bin/miberty -metrics-walk < testdata/printer-walk.txt

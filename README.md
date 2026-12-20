@@ -4,7 +4,7 @@
 
 MIBerty is a self-hosted SNMP monitoring project by Netcharted. The goal is to let you import a vendor MIB, explore a device, select a few readings, and see their history without running a separate database or dashboard service.
 
-**Pre-alpha.** The current build decodes AXIS temperature walks and serves three HTTP endpoints. SNMP polling, persistence, configuration loading and the web UI are planned. There is no published container image yet.
+**Pre-alpha.** The current build decodes AXIS and Printer-MIB walks and serves three HTTP endpoints. SNMP polling, persistence, configuration loading and the web UI are planned. There is no published container image yet.
 
 ## Run locally
 
@@ -27,6 +27,10 @@ Expect `{"status":"ok"}`, `{"status":"ready"}` and `{"version":"dev"}`. Readines
 ## Try the AXIS decoder
 
 Run `make demo` to build the executable and decode the supplied walk. Expect three JSON readings at 35, 20 and 43 °C with status 1. No network or credentials are required. See [AXIS instructions](docs/axis.md) for live Net-SNMP input and optional MIB installation.
+
+## Try a printer
+
+Run `make demo-printer` to decode two simulated lifetime counters. See [Native metrics](docs/metrics.md) for a read-only Net-SNMP example. The [offline dashboard prototype](docs/prototypes/dashboard.html) includes an Office printer sample with separate impressions and sheets.
 
 ## First milestone
 

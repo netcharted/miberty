@@ -18,3 +18,7 @@ This is a disposable HTML design prototype. The production UI, storage and live 
 Select **Skins**, choose a preset, then **Duplicate**. Change a color, click **Preview**, then **Apply & save** or **Cancel**. Press Escape to cancel. Export a YAML file to share it or keep a backup. File-based browser storage may be isolated per file or disabled. See the [skin format](skins/README.md).
 
 Run `python3 sync-skins.py` after editing any built-in YAML. Check for drift with `python3 sync-skins.py --check`. Run `node test.cjs` for the DOM-stub regression tests. The test uses only trusted local dashboard source and never executes imported YAML.
+
+## Counter review
+
+Choose Office printer. Select Impressions or Sheets and compare the lifetime total with the increase during the selected range. Temperature preferences apply only to gauges in Celsius. Both printer counts are synthetic and independent. CSV contains one row per series and sample with kind, value, unit and source.

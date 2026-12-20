@@ -70,19 +70,19 @@ body[data-area] .panel,body[data-area] .metric,body[data-area] aside{border-radi
 <label class="search"><svg viewBox="0 0 20 20" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="8" cy="8" r="5.8"/><path d="m12 12 6 6"/></svg><input type="search" placeholder="Find a device" id="query" aria-label="Search devices"></label>
 <div class="filters" id="filters"></div>
 <div class="list" id="list"></div>
-<div class="divider"><span class="label">SNMP lab</span><small>8 devices</small></div>
+<div class="divider"><span class="label">SNMP lab</span><small>9 devices</small></div>
 <p class="description">Offline prototype. Historical samples and alerts are simulated.</p>
 </aside>
 <section>
 <div id="heading"></div>
 <div id="metrics" class="metrics"></div>
 <div class="panel plot">
-<div class="between graphhead"><div><h2>Temperature history</h2><small id="period"></small></div><div class="row"><div class="tog range" id="ranges"></div><button id="unit" class="outlined" aria-label="Change temperature unit"></button></div></div>
+<div class="between graphhead"><div><h2 id="graphTitle">Temperature history</h2><small id="period"></small></div><div class="row"><div class="tog range" id="ranges"></div><button id="unit" class="outlined" aria-label="Change temperature unit"></button></div></div>
 <div class="chart" id="chart"></div>
 <div class="between chartfoot"><span id="explain"></span><span>UTC · Simulated history</span></div>
 </div>
 <div class="panel inventory">
-<div class="between tabletitle"><h2>Sensor readings</h2><button class="outlined" id="export"><svg width="15" height="15" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M10 1v12m-5-5 5 5 5-5M3 13v5h14v-5"/></svg>Export CSV</button></div>
+<div class="between tabletitle"><h2 id="tableTitle">Sensor readings</h2><button class="outlined" id="export"><svg width="15" height="15" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M10 1v12m-5-5 5 5 5-5M3 13v5h14v-5"/></svg>Export CSV</button></div>
 <div class="tablewrap" tabindex="0" aria-label="Scroll sensor readings" id="inventory"></div>
 </div>
 </section>
@@ -93,6 +93,7 @@ body[data-area] .panel,body[data-area] .metric,body[data-area] aside{border-radi
 'use strict';
 const $=id=>document.getElementById(id);
 const icons={
+printer:'M6 9V3h12v6M6 17H2V9h20v8h-4M6 14h12v7H6z M17 11h2',
 camera:'M3 6h18v4H3z M5 10a7 7 0 0 0 14 0 M15 13a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
 switch:'M2 6h20v12H2z M5 10h2m2 0h2m2 0h2m2 0h2M5 14h2m2 0h2m2 0h2m2 0h2',
 storage:'M4 3h16v18H4z M9 3v18m6-18v18M6.5 15v2m5.5-2v2m5.5-2v2',
@@ -108,24 +109,54 @@ const devices=[
  ['Compute 01','Rack server','server',[33,44,51],'ok'],
  ['Access switch','8-port PoE','switch',[32,33,39],'ok'],
  ['Loading bay','AXIS P3225-LV Mk II','camera',[29,22,42],'off'],
- ['Compute 02','Rack server','server',[36,45,46],'ok']
+ ['Compute 02','Rack server','server',[36,45,46],'ok'],
+ ['Office printer','Printer-MIB · Demo','printer',[12480,8944],'ok']
 ].map(([name,model,kind,values,state],id)=>({name,model,kind,values,state,id}));
 const labels={ok:'Healthy',warn:'Warning',off:'Offline'};
 const layouts={A:'Enterprise',B:'Homelab',C:'Operator'};
 const end=Date.UTC(2026,0,15,22), colors=['var(--s1)','var(--s2)','var(--s3)'];
 let mode='B', device=devices[0], hours=6, unit='C',filter='all', hidden=new Set(), series=[], cursor=-1;
-const convert=x=>unit==='C'?x:x*1.8+32;
+const printer=()=>device.kind==='printer';
+const counters=['impressions','sheets'];
+const temperature=x=>unit==='C'?x:x*1.8+32;
+const convert=x=>printer()?x:temperature(x);
+function growth(rows){
+ if(!rows.length||rows.some((d,i)=>d.v==null||(i&&d.v<rows[i-1].v)))return null;
+ return rows.at(-1).v-rows[0].v
+}
+function counterPanel(){
+ const i=hidden.has(0)?1:0;
+ $('graphTitle').textContent='Lifetime '+counters[i];
+ $('tableTitle').textContent='Printer counters';
+ $('metrics').innerHTML=series.map((rows,k)=>{
+  const n=growth(rows);
+  return '<button class="metric '+(i===k?'active':'')+'" style="--color:'+colors[k]+'" data-series="'+k+'" aria-pressed="'+(i===k)+'"><span class="row"><i class="line"></i>'+name(k)+'</span><strong>'+rows.at(-1).v.toLocaleString('en-US')+'</strong><small>'+(n==null?'Discontinuity':'+'+n+' in range')+'</small></button>'
+ }).join('')+'<button class="metric" data-action="duplex"><span class="row">Duplex printing</span><small>Two sides can share one sheet. Learn more ↗</small></button>';
+ $('inventory').innerHTML='<table><thead><tr><th>Unit</th><th>Index</th><th>Start</th><th>Latest</th><th>Increase</th><th>Details</th></tr></thead><tbody>'+series.map((rows,k)=>'<tr><td>'+name(k)+'</td><td>'+index(k)+'</td><td>'+rows[0].v+'</td><td>'+rows.at(-1).v+'</td><td>'+(growth(rows)??'—')+'</td><td><button data-sensor="'+k+'">OID ↗</button></td></tr>').join('')+'</tbody></table>';
+}
+
 const format=x=>x==null?'—':String(+convert(x).toFixed(1));
 const time=t=>new Date(t).toISOString().slice(11,16);
 const stamp=t=>new Date(t).toISOString().slice(5,16).replace('T',' ');
 const status=s=>'<span class="chip '+s+'"><i class="dot"></i>'+labels[s]+'</span>';
 const btn=(key,v,label,active)=>'<button data-'+key+'="'+v+'" aria-pressed="'+active+'" class="'+(active?'active':'')+'">'+label+'</button>';
 const source=()=>device.id===0?'Last readings from AXIS fixture':'Simulated device';
-const index=i=>device.kind==='camera'?'1.'+(i+1):''+(i+1);
-const oid=i=>device.kind==='camera'?'.1.3.6.1.4.1.368.4.1.3.1.4.'+index(i):'.1.3.6.1.4.1.32473.1.4.'+index(i);
-const name=i=>['Sensor 1','Sensor 2','Sensor 3'][i];
+const index=i=>printer()?(i+1)+'.1':device.kind==='camera'?'1.'+(i+1):''+(i+1);
+const oid=i=>printer()?'.1.3.6.1.2.1.43.10.2.1.4.'+index(i):device.kind==='camera'?'.1.3.6.1.4.1.368.4.1.3.1.4.'+index(i):'.1.3.6.1.4.1.32473.1.4.'+index(i);
+const name=i=>printer()?['Impressions','Sheets'][i]:['Sensor 1','Sensor 2','Sensor 3'][i];
 function samples(i){
  const data=[];
+ if(printer()){
+  let value=device.values[i];
+  for(let j=0;j<=hours*12;j++){
+   data.push({t:end-j*300000,v:value});
+   if(j%9===2 || j%17===5){
+    const sheets=1+(j*7)%8;
+    value-=sheets+(i===0?Math.floor(sheets/2):0)
+   }
+  }
+  return data.reverse()
+ }
  for(let j=hours*12;j>=0;j--){
   const t=end-j*300000,p=i*1.7+device.id;
   const f=k=>1.9*Math.sin(k/12+p)+0.85*Math.cos(k/3.6+p)+0.47*Math.sin(k*2.24+p)+0.28*Math.sin(k*5.94+p);
@@ -136,9 +167,9 @@ function samples(i){
 }
 function list(){
  const q=$('query').value.toLowerCase().trim();
- const results=devices.filter(d=>(filter==='all'||(filter==='ok'?d.state==='ok':d.state!=='ok'))&&(d.name+' '+d.model).toLowerCase().includes(q));
+ const results=[devices[0],devices[8],...devices.slice(1,8)].filter(d=>(filter==='all'||(filter==='ok'?d.state==='ok':d.state!=='ok'))&&(d.name+' '+d.model).toLowerCase().includes(q));
  $('count').textContent=results.length+' / '+devices.length;
- $('filters').innerHTML=[['all','All'],['ok','Healthy · 6'],['issues','Issues · 2']].map(([k,l])=>btn('filter',k,l,k===filter)).join('');
+ $('filters').innerHTML=[['all','All'],['ok','Healthy · 7'],['issues','Issues · 2']].map(([k,l])=>btn('filter',k,l,k===filter)).join('');
  $('list').innerHTML=results.map(d=>'<button data-device="'+d.id+'" class="dev '+(d===device?'active':'')+'" aria-pressed="'+(d===device)+'" aria-label="'+d.name+', '+labels[d.state]+'"><span class="box">'+icon(d.kind)+'</span><span>'+d.name+'<small>'+d.model+'</small></span><em class="'+d.state+'">'+labels[d.state]+'</em><i class="dot '+d.state+'"></i></button>').join('')||'<div class="nothing">No matching devices<br><button data-action="clear">Clear filters</button></div>';
 }
 function spark(data,i){
@@ -151,9 +182,13 @@ function draw(){
  $('foot').textContent=skin.name+' · Interactive prototype';
  $('heading').innerHTML='<div class="intro between"><div><h1>'+device.name+status(device.state)+'</h1><p>'+device.model+'<span>·</span>SNMP v2c<span>·</span>'+source()+'</p></div><div class="row"><button class="outlined" data-action="device">'+icon('info',16)+' Device details</button></div></div>'+(device.state==='ok'?'':'<div class="notice">'+(device.state==='warn'?'Sensor 3 exceeds the simulated 55 °C limit.':'No response for 25 minutes. Missing samples appear as gaps.')+'</div>');
  $('period').textContent=stamp(end-hours*3600000)+' – '+stamp(end);
+ $('unit').style.display=printer()?'none':'';
  $('unit').textContent='°'+unit;
+ $('graphTitle').textContent='Temperature history';
+ $('tableTitle').textContent='Sensor readings';
  $('ranges').innerHTML=[1,6,24,168].map(h=>btn('hours',h,h===168?'7d':h+'h',hours===h)).join('');
  series=device.values.map((_,i)=>samples(i));
+ if(printer()){counterPanel();list();plot();return}
  $('metrics').innerHTML=series.map((data,i)=>{
   let last=data.at(-1).v;
   return '<button style="--color:'+colors[i]+'" data-series="'+i+'" aria-pressed="'+!hidden.has(i)+'" title="Toggle '+name(i)+'" class="metric '+(hidden.has(i)?'hidden':'')+'"><span class="row"><i class="line"></i>'+name(i)+'</span><strong>'+format(last)+'<span>°'+unit+'</span></strong><small>'+(hidden.has(i)?'Hidden':last==null?'No data':'Index '+index(i))+'</small>'+spark(data,i)+'</button>'
@@ -166,15 +201,15 @@ function draw(){
  list();plot();
 }
 function plot(){
- const el=$('chart'), W=Math.max(220,el.clientWidth), H=W<550?205:skin['chart.height'],L=40,R=W-13,T=14,B=H-29;
+ const el=$('chart'), W=Math.max(220,el.clientWidth), H=W<550?205:skin['chart.height'],L=printer()?56:40,R=W-13,T=14,B=H-29;
  cursor=-1;const X=j=>L+(R-L)*j/(series[0].length-1);
- const all=series.flat().filter(d=>d.v!=null).map(d=>convert(d.v));
- const step=unit==='C'?5:10, lo=Math.floor((Math.min(...all)-1)/step)*step,hi=Math.ceil((Math.max(...all)+1)/step)*step;
+ const all=series.filter((_,i)=>!printer()||!hidden.has(i)).flat().filter(d=>d.v!=null).map(d=>convert(d.v));
+ const step=printer()?Math.max(1,Math.ceil((Math.max(...all)-Math.min(...all))/5)):unit==='C'?5:10, lo=Math.floor((Math.min(...all)-1)/step)*step,hi=Math.ceil((Math.max(...all)+1)/step)*step;
  const Y=v=>B-(B-T)*(convert(v)-lo)/(hi-lo);
- let html='<svg role="img" aria-label="Temperature chart. Use left and right arrows to inspect samples." tabindex="0" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">';
+ let html='<svg role="img" aria-label="Metric chart. Use left and right arrows to inspect samples." tabindex="0" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">';
  for(let v=lo;v<=hi;v+=step){
   let pos=B-(B-T)*(v-lo)/(hi-lo);
-  html+='<path d="M'+L+' '+pos+'H'+R+'" stroke="var(--grid)" '+(mode==='A'?'stroke-dasharray="4 4"':'')+'/><text x="'+(L-8)+'" y="'+(pos+4)+'" text-anchor="end">'+v+'°</text>';
+  html+='<path d="M'+L+' '+pos+'H'+R+'" stroke="var(--grid)" '+(mode==='A'?'stroke-dasharray="4 4"':'')+'/><text x="'+(L-8)+'" y="'+(pos+4)+'" text-anchor="end">'+v+(printer()?'':'°')+'</text>';
  }
  const ticks=W<520?3:6;
  for(let k=0;k<=ticks;k++){
@@ -184,13 +219,13 @@ function plot(){
  series.forEach((data,i)=>{
   if(hidden.has(i))return;
   let points='',last=0;
-  data.forEach(({v},j)=>{if(v!=null){last=j;points+=(j?'L':'M')+X(j).toFixed(2)+' '+Y(v).toFixed(2)}});
+  data.forEach(({v},j)=>{if(v!=null){last=j;points+=(printer()&&j?'H'+X(j).toFixed(2)+'V':(j?'L':'M')+X(j).toFixed(2)+' ')+Y(v).toFixed(2)}});
   const color=colors[i];
   if(skin['chart.area']==='true')html+='<defs><linearGradient id="grad'+i+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".16"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs><path fill="url(#grad'+i+')" d="'+points+'L'+X(last)+' '+B+'H'+L+'Z"/>';
   html+='<path d="'+points+'" fill="none" stroke="'+color+'" stroke-width="'+skin['chart.stroke']+'" stroke-linejoin="round"/><circle cx="'+X(last)+'" cy="'+Y(data[last].v)+'" r="4" stroke="var(--panel)" stroke-width="1.5" fill="'+color+'"/>';
  });
  el.innerHTML=html+'<g id="cross"></g></svg><div hidden class="tip" id="tip"></div>';
- $('explain').textContent='Select a sensor card to toggle its line.';
+ $('explain').textContent=printer()?'Select a counter to plot its native unit.':'Select a sensor card to toggle its line.';
  const svg=el.firstChild;
  function show(j){
   cursor=Math.max(0,Math.min(series[0].length-1,j));let x=X(cursor),g='<path stroke="var(--muted)" stroke-dasharray="3 4" d="M'+x+' '+T+'V'+B+'"/>';
@@ -199,7 +234,7 @@ function plot(){
    if(hidden.has(i))return '';
    const v=data[cursor].v;
    if(v!=null)g+='<circle cx="'+x+'" cy="'+Y(v)+'" r="4" fill="'+colors[i]+'"/>';
-   return '<div style="color:'+colors[i]+'">'+name(i)+'<b>'+format(v)+(v==null?'':' °'+unit)+'</b></div>'
+   return '<div style="color:'+colors[i]+'">'+name(i)+'<b>'+format(v)+(v==null?'':printer()?'':' °'+unit)+'</b></div>'
   }).join('');$('cross').innerHTML=g;
  }
  function inspect(e){show(Math.round(((e.clientX-svg.getBoundingClientRect().left)-L)/(R-L)*(series[0].length-1)))}
@@ -211,8 +246,8 @@ function dialog(title,html){
  $('title').textContent=title;$('details').innerHTML=html;$('modal').showModal()
 }
 $('close').onclick=()=>$('modal').close();
-$('info').onclick=()=>dialog('Compare the layouts','<p>Open Skins to import or edit YAML. Choose A, B or C to change the layout while keeping your device, units, time range and chart selection.</p><p><b>A · Enterprise</b> — light, report-oriented view.<br><b>B · Homelab</b> — dark, chart-first view.<br><b>C · Operator</b> — compact table with numeric OIDs.</p><p>Only the three latest Front entrance values and their OK statuses come from the AXIS walk. All names, dates, historical traces, other devices, thresholds and alerts are simulated. Samples are spaced five minutes apart.</p><p>Appearance preferences are saved locally when available. Nothing connects to a device or sends data. CSV export includes all three sensors for the selected period.</p>');
-$('alerts').onclick=()=>dialog('Active alerts · Demo',devices.filter(d=>d.state!=='ok').map(d=>'<button class="dev" data-device="'+d.id+'"><i class="dot '+d.state+'"></i>'+d.name+'<small>'+(d.state==='off'?'Offline · 25 min':'Sensor 3 · '+format(59)+' °'+unit)+'</small></button>').join(''));
+$('info').onclick=()=>dialog('Compare the layouts','<p>Open Skins to import or edit YAML. Choose A, B or C to change the layout while keeping your device, units, time range and chart selection.</p><p><b>A · Enterprise</b> — light, report-oriented view.<br><b>B · Homelab</b> — dark, chart-first view.<br><b>C · Operator</b> — compact table with numeric OIDs.</p><p>Only the three latest Front entrance values and their OK statuses come from the AXIS walk. All names, dates, historical traces, other devices, thresholds and alerts are simulated. Samples are spaced five minutes apart.</p><p>Appearance preferences are saved locally when available. Nothing connects to a device or sends data. CSV export includes every displayed metric for the selected period.</p>');
+$('alerts').onclick=()=>dialog('Active alerts · Demo',devices.filter(d=>d.state!=='ok').map(d=>'<button class="dev" data-device="'+d.id+'"><i class="dot '+d.state+'"></i>'+d.name+'<small>'+(d.state==='off'?'Offline · 25 min':'Sensor 3 · '+String(+temperature(59).toFixed(1))+' °'+unit)+'</small></button>').join(''));
 $('query').oninput=list;
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -222,29 +257,36 @@ document.addEventListener('click',e=>{
  if(d.action==='clear'){filter='all';$('query').value='';list();return}
  if(d.device!=null){
   if($('modal').open){$('modal').close();filter='all';$('query').value=''}
-  device=devices[+d.device];hidden.clear();draw();
+  device=devices[+d.device];hidden.clear();if(printer())hidden.add(1);draw();
   const active=$('list').querySelector('.active');if(active)$('list').scrollLeft+=active.getBoundingClientRect().left-$('list').getBoundingClientRect().left-10;
   return
  }
  if(d.hours){hours=+d.hours;draw();return}
  if(d.series!=null){
   const i=+d.series;
+  if(printer()){hidden=new Set([1-i]);draw();return}
   if(hidden.has(i))hidden.delete(i);else if(hidden.size<2)hidden.add(i);else{$('explain').textContent='Keep one line visible. Enable another sensor first.';return}
   draw();return
+ }
+ if(d.action==='duplex'||(printer()&&d.action==='device')){
+  dialog('Office printer','<p>Printer-MIB · Two simulated markers · Five-minute samples.</p><p>Two printed sides on one sheet can register as two impressions and one sheet. Real printers may expose only one unit. Never infer one count from the other.</p><p>Totals are lifetime counters. A missing or decreasing value suppresses the interval increase.</p>');return
  }
  if(d.action==='device'){
   dialog(device.name,'<p>'+device.model+' · '+labels[device.state]+'</p><p>'+source()+'. Last sample at '+stamp(end-(device.state==='off'?25*60000:0))+' UTC.</p><code>SNMP v2c · Read only<br>Interval · 5 min<br>Series · 3</code><p>'+(device.kind==='camera'?'AXIS-VIDEO-MIB indexes these sensors as common. Physical locations are unknown.':'Demo OIDs use the documentation enterprise number 32473.')+'</p>');return
  }
  if(d.sensor!=null){
   const i=+d.sensor;
+  if(printer()){
+   dialog(name(i),'Printer-MIB · Counter32 · Index '+index(i)+'<p>prtMarkerLifeCount</p><code>'+oid(i)+'</code><p>prtMarkerCounterUnit · '+counters[i]+' ('+(7+i)+')</p><code>'+oid(i).replace('.1.4.', '.1.3.')+'</code><button class="call" data-only="'+i+'">Show history</button>');return
+  }
   dialog(device.name+' · '+name(i),'<p>'+(device.kind==='camera'?'AXIS-VIDEO-MIB · Common sensor':'Simulated sensor')+' · Index '+index(i)+'</p><div class="label">Value · Celsius</div><code>'+oid(i)+'</code>'+(device.kind==='camera'?'<div class="label">Status</div><code>'+oid(i).replace('.3.1.4.','.3.1.3.')+'</code>':'')+'<p>'+source()+'. Graph statistics cover the selected interval and exclude missing samples.</p><button class="call" data-only="'+i+'">Isolate on chart</button>');return
  }
- if(d.only!=null){hidden=new Set([0,1,2].filter(i=>i!==+d.only));$('modal').close();draw()}
+ if(d.only!=null){hidden=new Set(series.map((_,i)=>i).filter(i=>i!==+d.only));$('modal').close();draw()}
 });
 $('unit').onclick=()=>{unit=unit==='C'?'F':'C';draw()};
 $('export').onclick=()=>{
- const csv=['timestamp_utc,device,index,oid,temperature_'+unit+',source'];
- series.forEach((data,i)=>data.forEach(({t,v})=>csv.push([new Date(t).toISOString(),device.name,index(i),oid(i),v==null?'':format(v),device.id===0&&t===end?'fixture':'simulation'].join(','))));
+ const csv=['timestamp_utc,device,index,oid,kind,value,unit,source'];
+ series.forEach((data,i)=>data.forEach(({t,v})=>csv.push([new Date(t).toISOString(),device.name,index(i),oid(i),printer()?'counter32':'gauge',v==null?'':format(v),printer()?counters[i]:'°'+unit,device.id===0&&t===end?'fixture':'simulation'].join(','))));
  const url=URL.createObjectURL(new Blob([csv.join('\r\n')+'\r\n'],{type:'text/csv'}));
  const a=document.createElement('a');a.href=url;a.download='miberty-'+device.id+'-'+hours+'h.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
 };

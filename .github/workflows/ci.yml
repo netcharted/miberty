@@ -13,6 +13,9 @@ jobs:
           cache: false
       - run: make check
       - run: ./bin/miberty -axis-walk < testdata/axis-temperature.snmpwalk
+      - run: ./bin/miberty -metrics-walk < testdata/printer-walk.txt
+      - run: python3 docs/prototypes/sync-skins.py --check
+      - run: node docs/prototypes/test.cjs
       - run: docker compose config --quiet
       - run: docker compose up -d --build
       - run: curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:8161/readyz | grep -F '"ready"'

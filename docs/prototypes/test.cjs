@@ -44,7 +44,33 @@ click({device:0});click({hours:6});click({series:1});click({mode:'B'});assert(hi
 $('unit').onclick();assert.equal(format(20),'68');assert.equal(format(null),'—');
 click({sensor:0});assert($('details').innerHTML.includes('368.4.1.3.1.3.1.1'));
 click({only:0});assert.equal(hidden.size,2);
-click({filter:'issues'});assert.equal($('count').textContent,'2 / 8');
+click({device:8});
+for(const m of ['A','B','C']){
+ click({mode:m});
+ for(const h of [1,6,24,168]){
+  click({hours:h});
+  for(const i of [0,1]){
+   click({series:i});
+   assert.equal(series[i].at(-1).v,[12480,8944][i]);
+   assert.equal(format(12480),'12480');
+   assert.equal(hidden.size,1);
+   assert(growth(series[i])>0);
+   assert(!/NaN|undefined|°/.test($('chart').innerHTML));
+   assert.equal($('unit').style.display,'none');
+  }
+ }
+}
+assert.equal(growth([{v:9},{v:2}]),null);
+assert.equal(growth([{v:0},{v:null}]),null);
+assert.equal(growth([{v:0},{v:0}]),0);
+click({sensor:1});
+assert($('details').innerHTML.includes('43.10.2.1.3.2.1'));
+click({only:1});
+$('export').onclick();
+file.text().then(txt=>{assert(txt.includes('counter32,8944,sheets'));assert(txt.includes('counter32,12480,impressions'));assert(!txt.includes('°'))});
+click({device:0});click({hours:6});
+assert.equal(format(20),'68');
+click({filter:'issues'});assert.equal($('count').textContent,'2 / 9');
 $('export').onclick();
 `);
-file.text().then(txt=>{assert.equal(txt.trim().split('\n').length,220);assert.equal(txt.match(/fixture/g).length,3);console.log('Skin round-trip, preview, cancel, rejection, 36 chart configurations, fixture, gaps, filters, units, sensor details, CSV passed')})
+file.text().then(txt=>{assert.equal(txt.trim().split('\n').length,220);assert.equal(txt.match(/fixture/g).length,3);console.log('Skin round-trip, preview, cancel, rejection, 60 chart configurations, fixture, gaps, filters, units, sensor details, CSV passed')})
