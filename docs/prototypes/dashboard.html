@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MIBerty • Dashboard studio</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums;--bg:#0a1019;--panel:#101a27;--ink:#eef4fb;--muted:#9baec3;--line:#233246;--accent:#59e3cb;--on:#122f37;--ok:#56deb1;--warn:#ffc266;--red:#ff8996;--radius:16px;--s1:#38d7c8;--s2:#69aaff;--s3:#c19aff;--grid:#243548;--pad:22px}
+body.A{--bg:#f3f6fa;--panel:#fff;--ink:#172d46;--muted:#526981;--line:#dce4ed;--accent:#155bb8;--on:#eaf2ff;--ok:#087758;--warn:#a65404;--red:#bc334d;--radius:9px;--s1:#008375;--s2:#205ed7;--s3:#9536ae;--grid:#e7edf4}
+body.C{--bg:#0e1012;--panel:#14171a;--line:#31363b;--grid:#2d3236;--muted:#abb3ba;--ink:#f0f1ed;--accent:#ccf380;--on:#243021;--radius:3px;--pad:13px;font:13px/1.4 ui-monospace,Menlo,monospace}
+button,select,input{font:inherit;color:inherit;background:transparent;border:0}button,select{cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 12px;border-radius:8px;white-space:nowrap;font-weight:550}button:hover,button.active{background:var(--on);color:var(--accent)}button:focus-visible,input:focus-visible,select:focus-visible,svg:focus-visible{outline:2px solid var(--accent);outline-offset:2px}svg{display:block;flex:none}h1,h2,h3,p{margin:0}h1{font-size:clamp(22px,2.3vw,32px);letter-spacing:-.045em;line-height:1.25}h2{font-size:17px;letter-spacing:-.02em}small,.muted{color:var(--muted);font-weight:400}small{font-size:12px}code,.mono{font:12px ui-monospace,Menlo,monospace}header,.row,.between,.logo,.tog,.chip,.search{display:flex;align-items:center;gap:10px}.between,header{justify-content:space-between}header{padding:15px clamp(16px,3vw,54px);background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}header .logo{font-size:23px;font-weight:740;letter-spacing:-1px;gap:10px}.logo svg{color:var(--accent)}.tog{border:1px solid var(--line);padding:3px;gap:3px;border-radius:11px;background:var(--bg)}.tog button{color:var(--muted);font-size:13px}.tog .active{color:var(--accent);background:var(--on)}.tog b{font-size:10px;border:1px solid currentColor;padding:1px 4px;border-radius:4px}.outlined,.search{border:1px solid var(--line);border-radius:9px;padding:8px 12px}.chip{color:var(--ok);font-size:12px;gap:6px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}.warn{color:var(--warn)}.off{color:var(--red)}.ok{color:var(--ok)}.label{font-size:11px;letter-spacing:1.35px;text-transform:uppercase;font-weight:650;color:var(--muted)}
+main{width:min(1540px,95%);margin:24px auto;display:grid;grid-template-columns:minmax(270px,24%) minmax(0,1fr);gap:20px;align-items:start}aside,.panel,.metric{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);min-width:0}aside{padding:var(--pad) 14px}aside>.between{padding:0 6px}.count{font-size:12px;border-radius:6px;background:var(--bg);padding:3px 9px;color:var(--muted)}.search{margin:20px 0 12px;gap:8px;color:var(--muted);background:var(--bg)}.search input{width:100%;min-width:0;color:var(--ink)}input::placeholder{color:var(--muted)}.filters{display:flex;gap:2px;flex-wrap:wrap;margin-bottom:14px}.filters button{font-size:12px;padding:6px 8px}.dev{display:flex;justify-content:flex-start;text-align:left;width:100%;padding:13px 10px;gap:12px;border:1px solid transparent;margin:3px 0}.dev.active{border-color:color-mix(in srgb,var(--accent) 29%,transparent)}.dev small{display:block;margin-top:2px}.dev .dot{margin-left:auto}.box{background:var(--bg);border:1px solid var(--line);border-radius:10px;width:38px;height:38px;display:grid;place-items:center;color:var(--muted)}.dev.active .box{color:var(--accent)}.dev em{display:none}.divider{border-top:1px solid var(--line);margin:18px 6px 0;padding-top:17px;display:flex;align-items:center;justify-content:space-between}.description{color:var(--muted);margin:12px 6px 0;font-size:12px}
+section{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}.intro{padding:6px 0;flex-wrap:wrap}.intro p{margin-top:7px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--muted);font-size:13px}.intro h1{display:flex;align-items:center;gap:12px}.intro .chip{letter-spacing:0;font-size:12px;font-weight:500;padding:5px 9px;border-radius:30px;background:color-mix(in srgb,currentColor 10%,transparent)}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.metric{padding:17px 19px;display:block;text-align:left;white-space:normal;color:var(--ink);position:relative;overflow:hidden}.metric:hover{color:var(--ink);background:var(--panel);border-color:var(--color)}.metric.hidden{opacity:.56}.metric .line{width:10px;height:10px;border-radius:3px;background:var(--color);display:inline-block}.metric strong{display:block;font-size:30px;font-weight:620;letter-spacing:-1px;line-height:1.3;margin:11px 0 1px}.metric strong span{font-size:16px;letter-spacing:0;margin-left:4px;color:var(--muted)}.metric .spark{pointer-events:none;position:absolute;right:6%;width:39%;bottom:20%;height:37px}.metric .row{gap:7px}.panel{padding:var(--pad)}.graphhead{flex-wrap:wrap}.graphhead small{display:block;margin-top:4px}.chart{position:relative;margin:15px 0 2px}.chart>svg{width:100%;height:260px;touch-action:pan-y;cursor:crosshair}.chart text{fill:var(--muted);font:11px ui-monospace,monospace}.chart .tip{pointer-events:none;position:absolute;top:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 14px;font-size:12px;box-shadow:0 6px 24px #0002;line-height:1.8}.chart .tip b{float:right;margin-left:18px}.chartfoot{flex-wrap:wrap;gap:5px;font-size:12px;color:var(--muted)}.range button{padding:5px 11px}.tablewrap{overflow:auto;margin:12px calc(-1 * var(--pad)) calc(-1 * var(--pad));border-radius:0 0 var(--radius) var(--radius)}table{width:100%;border-collapse:collapse;text-align:right;white-space:nowrap;font-size:13px}th,td{padding:11px 13px;border-top:1px solid var(--line)}th{font-size:11px;color:var(--muted);font-weight:550;background:var(--bg)}td:first-child,th:first-child{padding-left:var(--pad);text-align:left}td:last-child,th:last-child{padding-right:var(--pad)}td button{padding:3px 4px;color:var(--accent);font-size:12px}td .dot{margin-right:7px}.tabletitle{flex-wrap:wrap}.tabletitle button{padding:5px 9px;font-size:12px}.nothing{padding:35px 10px;color:var(--muted);text-align:center}.notice{font-size:12px;color:var(--warn);margin-top:8px}.compact{display:none}footer{width:95%;margin:0 auto 25px;color:var(--muted);font-size:12px;flex-wrap:wrap}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(460px,93%);padding:24px}dialog::backdrop{background:#040b18aa;backdrop-filter:blur(4px)}dialog p{color:var(--muted);margin:12px 0;line-height:1.6}dialog code{display:block;overflow-wrap:anywhere;background:var(--bg);padding:12px;border-radius:6px;margin:8px 0}dialog .between{margin-bottom:8px}dialog .dev{white-space:normal}dialog .dev small{margin-left:auto}.call{background:var(--accent);color:var(--bg)}.call:hover{outline:1px solid var(--accent)}
+.A main{grid-template-columns:minmax(0,1fr) 310px;max-width:1420px}.A aside{grid-column:2;grid-row:1}.A section{grid-row:1;grid-column:1}.A .metric,.A .panel,.A aside{box-shadow:0 2px 6px #19335608}.A .metric{border-top:3px solid var(--color)}.A .metric strong{font-family:Georgia,serif;font-weight:400;font-size:34px}.A .metric .spark{display:none}.A .metric small{position:absolute;right:14px;bottom:24px}.A .chart>svg{height:230px}.A .metrics{order:0}.A .plot{order:1}.A .inventory{order:2}
+.C main{grid-template-columns: minmax(295px,24%) minmax(0,1fr);width:98%;gap:10px;margin:12px auto}.C section{gap:10px}.C .intro{padding:0}.C h1{font-size:20px}.C h2{font-size:14px}.C .metrics{display:flex;gap:6px;order:2}.C .metric{padding:8px;flex:1;display:flex;align-items:center;justify-content:space-between;gap:3px;font-size:12px}.C .metric strong,.C .metric strong span{font:inherit;margin:0}.C .metric small,.C .spark,.C .box{display:none}.C .plot{order:3}.C .inventory{order:1}.C .dev{font-size:12px;padding:9px 5px;gap:6px}.C .dev em{display:block;font-size:11px;font-style:normal}.C .dev small{display:none}.C .dev .dot{margin:0 2px}.C .dev>span:nth-child(2){flex:1}.C .compact{display:table-cell}.C th,.C td{padding:8px;font-size:12px}.C .chart>svg{height:225px}.C header{padding:10px 1%}.C button,.C .tog{border-radius:3px}
+@media(max-width:1250px){.metric .spark{display:none}.C .dev em{display:none}}
+@media(max-width:1080px){.A main,main,.C main{grid-template-columns:245px minmax(0,1fr);gap:12px}.A main{grid-template-columns:minmax(0,1fr) 245px}.metric{padding:13px}.metric .spark{display:none}.A .metric small{position:static}.dev{gap:7px;padding:10px 5px;font-size:13px}.C .dev em{display:none}.filters button{padding:5px}body{--pad:15px}.C .metric{display:block}.C .metric strong{margin-top:5px}}
+@media(max-width:820px){header{gap:12px}header .tog{order:3;width:100%}header .tog button{flex:1;padding:7px 3px}.A main,main,.C main{display:flex;flex-direction:column;width:94%;margin:14px auto}section,aside{width:100%}aside{padding:10px}.list{display:flex;overflow:auto}.dev{min-width:max-content;width:auto;padding:7px 10px}.dev .box,.divider,.description{display:none}.dev small{font-size:11px}.filters{margin:6px 0}.search{margin:9px 0 2px}.metrics{gap:6px}.metric .spark{display:none}.metric{padding:10px}.metric strong,.A .metric strong{font-size:25px}.metric strong span{font-size:13px}.metric .row{font-size:12px}.C .dev{min-width:max-content}.chart>svg,.A .chart>svg{height:208px}.intro p{font-size:12px}.intro{gap:4px}.intro h1{font-size:23px}section{gap:10px}header .logo{font-size:20px}.C header{padding:12px}.range button{font-size:12px;padding:5px 8px}aside>.between{padding:0}.C .metrics{flex-wrap:wrap}.C .metric{min-width:90px}footer{gap:6px}}
+@media(max-width:480px){header .tog b{display:none}.metric .row{font-size:11px}.metric{padding:10px 7px}.metric small{font-size:10px}.metric strong,.A .metric strong{font-size:22px}.intro>.row{width:100%;justify-content:flex-end}.intro button{font-size:12px;padding:5px 9px}.chartfoot{font-size:11px}.C .intro h1{font-size:18px}.graphhead{gap:7px}.C .metric .row{font-size:10px}.tabletitle small{display:none}}
+</style></head>
+<body class="B">
+<header>
+<div class="logo"><svg width="34" height="32" viewBox="0 0 36 32" aria-hidden="true"><path d="M3 26V6l15 16L33 6v20" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/><circle cx="18" cy="7" r="3.5" fill="currentColor"/></svg>MIBerty</div>
+<nav class="tog" aria-label="Compare layouts" id="modes"></nav>
+<div class="row"><button class="outlined" id="alerts"></button><button class="outlined" id="info" aria-label="About this prototype">?</button></div>
+</header>
+<main>
+<aside>
+<div class="between"><h2>Devices</h2><span class="count" id="count"></span></div>
+<label class="search"><svg viewBox="0 0 20 20" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="8" cy="8" r="5.8"/><path d="m12 12 6 6"/></svg><input type="search" placeholder="Find a device" id="query" aria-label="Search devices"></label>
+<div class="filters" id="filters"></div>
+<div class="list" id="list"></div>
+<div class="divider"><span class="label">SNMP lab</span><small>8 devices</small></div>
+<p class="description">Offline prototype. Historical samples and alerts are simulated.</p>
+</aside>
+<section>
+<div id="heading"></div>
+<div id="metrics" class="metrics"></div>
+<div class="panel plot">
+<div class="between graphhead"><div><h2>Temperature history</h2><small id="period"></small></div><div class="row"><div class="tog range" id="ranges"></div><button id="unit" class="outlined" aria-label="Change temperature unit"></button></div></div>
+<div class="chart" id="chart"></div>
+<div class="between chartfoot"><span id="explain"></span><span>UTC · Simulated history</span></div>
+</div>
+<div class="panel inventory">
+<div class="between tabletitle"><h2>Sensor readings</h2><button class="outlined" id="export"><svg width="15" height="15" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.7" fill="none"><path d="M10 1v12m-5-5 5 5 5-5M3 13v5h14v-5"/></svg>Export CSV</button></div>
+<div class="tablewrap" tabindex="0" aria-label="Scroll sensor readings" id="inventory"></div>
+</div>
+</section>
+</main>
+<footer class="between"><span>MIBerty · Netcharted Engineering</span><span id="foot"></span></footer>
+<dialog id="modal"><div class="between"><h2 id="title"></h2><button class="outlined" id="close" aria-label="Close dialog">✕</button></div><div id="details"></div></dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const icons={
+camera:'M3 6h18v4H3z M5 10a7 7 0 0 0 14 0 M15 13a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+switch:'M2 6h20v12H2z M5 10h2m2 0h2m2 0h2m2 0h2M5 14h2m2 0h2m2 0h2m2 0h2',
+storage:'M4 3h16v18H4z M9 3v18m6-18v18M6.5 15v2m5.5-2v2m5.5-2v2',
+server:'M3 3h18v7H3z M3 14h18v7H3z M6 6.5h1m3 0h1m-5 11h1m3 0h1',
+alert:'M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zm5 10h4',
+info:'M12 11v6m0-11v1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0'};
+function icon(type,size=20){return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[type]+'"/></svg>'}
+const devices=[
+ ['Front entrance','AXIS P3225-LV Mk II','camera',[35,20,43],'ok'],
+ ['Core switch','24-port PoE','switch',[41,38,47],'ok'],
+ ['Archive NAS','Storage array','storage',[47,52,59],'warn'],
+ ['East hallway','AXIS P3225-LV Mk II','camera',[32,19,41],'ok'],
+ ['Compute 01','Rack server','server',[33,44,51],'ok'],
+ ['Access switch','8-port PoE','switch',[32,33,39],'ok'],
+ ['Loading bay','AXIS P3225-LV Mk II','camera',[29,22,42],'off'],
+ ['Compute 02','Rack server','server',[36,45,46],'ok']
+].map(([name,model,kind,values,state],id)=>({name,model,kind,values,state,id}));
+const labels={ok:'Healthy',warn:'Warning',off:'Offline'};
+const layouts={A:'Enterprise',B:'Homelab',C:'Operator'};
+const end=Date.UTC(2026,0,15,22), colors=['var(--s1)','var(--s2)','var(--s3)'];
+let mode='B', device=devices[0], hours=6, unit='C',filter='all', hidden=new Set(), series=[], cursor=-1;
+const convert=x=>unit==='C'?x:x*1.8+32;
+const format=x=>x==null?'—':String(+convert(x).toFixed(1));
+const time=t=>new Date(t).toISOString().slice(11,16);
+const stamp=t=>new Date(t).toISOString().slice(5,16).replace('T',' ');
+const status=s=>'<span class="chip '+s+'"><i class="dot"></i>'+labels[s]+'</span>';
+const btn=(key,v,label,active)=>'<button data-'+key+'="'+v+'" aria-pressed="'+active+'" class="'+(active?'active':'')+'">'+label+'</button>';
+const source=()=>device.id===0?'Last readings from AXIS fixture':'Simulated device';
+const index=i=>device.kind==='camera'?'1.'+(i+1):''+(i+1);
+const oid=i=>device.kind==='camera'?'.1.3.6.1.4.1.368.4.1.3.1.4.'+index(i):'.1.3.6.1.4.1.32473.1.4.'+index(i);
+const name=i=>['Sensor 1','Sensor 2','Sensor 3'][i];
+function samples(i){
+ const data=[];
+ for(let j=hours*12;j>=0;j--){
+  const t=end-j*300000,p=i*1.7+device.id;
+  const f=k=>1.9*Math.sin(k/12+p)+0.85*Math.cos(k/3.6+p)+0.47*Math.sin(k*2.24+p)+0.28*Math.sin(k*5.94+p);
+  const value= device.values[i]+f(j)-f(0)+(i===2?3*Math.exp(-(((j-31)/5)**2)):0);
+  data.push({t,v:device.state==='off'&&j<5?null:+value.toFixed(1)});
+ }
+ return data
+}
+function list(){
+ const q=$('query').value.toLowerCase().trim();
+ const results=devices.filter(d=>(filter==='all'||(filter==='ok'?d.state==='ok':d.state!=='ok'))&&(d.name+' '+d.model).toLowerCase().includes(q));
+ $('count').textContent=results.length+' / '+devices.length;
+ $('filters').innerHTML=[['all','All'],['ok','Healthy · 6'],['issues','Issues · 2']].map(([k,l])=>btn('filter',k,l,k===filter)).join('');
+ $('list').innerHTML=results.map(d=>'<button data-device="'+d.id+'" class="dev '+(d===device?'active':'')+'" aria-pressed="'+(d===device)+'" aria-label="'+d.name+', '+labels[d.state]+'"><span class="box">'+icon(d.kind)+'</span><span>'+d.name+'<small>'+d.model+'</small></span><em class="'+d.state+'">'+labels[d.state]+'</em><i class="dot '+d.state+'"></i></button>').join('')||'<div class="nothing">No matching devices<br><button data-action="clear">Clear filters</button></div>';
+}
+function spark(data,i){
+ let vals=data.map(d=>d.v).filter(v=>v!=null),lo=Math.min(...vals),hi=Math.max(...vals);
+ return '<svg class="spark" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="'+colors[i]+'" stroke-width="1.8" stroke-linejoin="round" points="'+vals.map((v,j)=>j*100/(data.length-1)+','+(32-26*(v-lo)/(hi-lo||1))).join(' ')+'"/></svg>';
+}
+function draw(){
+ $('modes').innerHTML=Object.keys(layouts).map(k=>btn('mode',k,'<b>'+k+'</b>'+layouts[k],mode===k)).join('');
+ $('alerts').innerHTML=icon('alert',17)+' Alerts <span class="warn">2</span>';
+ $('foot').textContent=mode+' / '+layouts[mode]+' · Interactive prototype';
+ $('heading').innerHTML='<div class="intro between"><div><h1>'+device.name+status(device.state)+'</h1><p>'+device.model+'<span>·</span>SNMP v2c<span>·</span>'+source()+'</p></div><div class="row"><button class="outlined" data-action="device">'+icon('info',16)+' Device details</button></div></div>'+(device.state==='ok'?'':'<div class="notice">'+(device.state==='warn'?'Sensor 3 exceeds the simulated 55 °C limit.':'No response for 25 minutes. Missing samples appear as gaps.')+'</div>');
+ $('period').textContent=stamp(end-hours*3600000)+' – '+stamp(end);
+ $('unit').textContent='°'+unit;
+ $('ranges').innerHTML=[1,6,24,168].map(h=>btn('hours',h,h===168?'7d':h+'h',hours===h)).join('');
+ series=device.values.map((_,i)=>samples(i));
+ $('metrics').innerHTML=series.map((data,i)=>{
+  let last=data.at(-1).v;
+  return '<button style="--color:'+colors[i]+'" data-series="'+i+'" aria-pressed="'+!hidden.has(i)+'" title="Toggle '+name(i)+'" class="metric '+(hidden.has(i)?'hidden':'')+'"><span class="row"><i class="line"></i>'+name(i)+'</span><strong>'+format(last)+'<span>°'+unit+'</span></strong><small>'+(hidden.has(i)?'Hidden':last==null?'No data':'Index '+index(i))+'</small>'+spark(data,i)+'</button>'
+ }).join('');
+ $('inventory').innerHTML='<table><thead><tr><th>Sensor</th><th>Index</th><th class="compact">Value OID</th><th>Latest °'+unit+'</th><th>Min</th><th>Avg</th><th>Max</th><th>Status</th><th>Details</th></tr></thead><tbody>'+series.map((data,i)=>{
+  const a=data.map(d=>d.v).filter(v=>v!=null),last=data.at(-1).v;
+  const s=last==null?'off':device.state==='warn'&&i===2?'warn':'ok';
+  return '<tr><td><i class="dot" style="color:'+colors[i]+'"></i>'+name(i)+'</td><td>'+index(i)+'</td><td class="compact">'+oid(i)+'</td><td><b>'+format(last)+'</b></td><td>'+format(Math.min(...a))+'</td><td>'+format(a.reduce((x,y)=>x+y,0)/a.length)+'</td><td>'+format(Math.max(...a))+'</td><td class="'+s+'">'+labels[s]+'</td><td><button data-sensor="'+i+'">OID ↗</button></td></tr>'
+ }).join('')+'</tbody></table>';
+ list();plot();
+}
+function plot(){
+ const el=$('chart'), W=Math.max(220,el.clientWidth), H=mode==='C'?225:W<550?205:260,L=40,R=W-13,T=14,B=H-29;
+ cursor=-1;const X=j=>L+(R-L)*j/(series[0].length-1);
+ const all=series.flat().filter(d=>d.v!=null).map(d=>convert(d.v));
+ const step=unit==='C'?5:10, lo=Math.floor((Math.min(...all)-1)/step)*step,hi=Math.ceil((Math.max(...all)+1)/step)*step;
+ const Y=v=>B-(B-T)*(convert(v)-lo)/(hi-lo);
+ let html='<svg role="img" aria-label="Temperature chart. Use left and right arrows to inspect samples." tabindex="0" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">';
+ for(let v=lo;v<=hi;v+=step){
+  let pos=B-(B-T)*(v-lo)/(hi-lo);
+  html+='<path d="M'+L+' '+pos+'H'+R+'" stroke="var(--grid)" '+(mode==='A'?'stroke-dasharray="4 4"':'')+'/><text x="'+(L-8)+'" y="'+(pos+4)+'" text-anchor="end">'+v+'°</text>';
+ }
+ const ticks=W<520?3:6;
+ for(let k=0;k<=ticks;k++){
+  let j=Math.round((series[0].length-1)*k/ticks),t=series[0][j].t;
+  html+='<text x="'+X(j)+'" y="'+(H-6)+'" text-anchor="'+(k===0?'start':k===ticks?'end':'middle')+'">'+(hours===168?stamp(t).slice(0,5):time(t))+'</text>'
+ }
+ series.forEach((data,i)=>{
+  if(hidden.has(i))return;
+  let points='',last=0;
+  data.forEach(({v},j)=>{if(v!=null){last=j;points+=(j?'L':'M')+X(j).toFixed(2)+' '+Y(v).toFixed(2)}});
+  const color=colors[i];
+  if(mode==='B')html+='<defs><linearGradient id="grad'+i+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".16"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs><path fill="url(#grad'+i+')" d="'+points+'L'+X(last)+' '+B+'H'+L+'Z"/>';
+  html+='<path d="'+points+'" fill="none" stroke="'+color+'" stroke-width="'+(mode==='C'?1.4:2.2)+'" stroke-linejoin="round"/><circle cx="'+X(last)+'" cy="'+Y(data[last].v)+'" r="4" stroke="var(--panel)" stroke-width="1.5" fill="'+color+'"/>';
+ });
+ el.innerHTML=html+'<g id="cross"></g></svg><div hidden class="tip" id="tip"></div>';
+ $('explain').textContent='Select a sensor card to toggle its line.';
+ const svg=el.firstChild;
+ function show(j){
+  cursor=Math.max(0,Math.min(series[0].length-1,j));let x=X(cursor),g='<path stroke="var(--muted)" stroke-dasharray="3 4" d="M'+x+' '+T+'V'+B+'"/>';
+  const tip=$('tip');tip.hidden=false;tip.style.left=Math.max(0,Math.min(W-170,x>W/2?x-169:x+12))+'px';
+  tip.innerHTML='<small>'+stamp(series[0][cursor].t)+' UTC</small>'+series.map((data,i)=>{
+   if(hidden.has(i))return '';
+   const v=data[cursor].v;
+   if(v!=null)g+='<circle cx="'+x+'" cy="'+Y(v)+'" r="4" fill="'+colors[i]+'"/>';
+   return '<div style="color:'+colors[i]+'">'+name(i)+'<b>'+format(v)+(v==null?'':' °'+unit)+'</b></div>'
+  }).join('');$('cross').innerHTML=g;
+ }
+ function inspect(e){show(Math.round(((e.clientX-svg.getBoundingClientRect().left)-L)/(R-L)*(series[0].length-1)))}
+ svg.onpointermove=inspect;svg.onpointerdown=inspect;
+ svg.onpointerleave=svg.onblur=()=>{$('tip').hidden=true;$('cross').innerHTML='';cursor=-1};
+ svg.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(cursor<0?series[0].length-1:cursor+(e.key==='ArrowLeft'?-1:1))}};
+}
+function dialog(title,html){
+ $('title').textContent=title;$('details').innerHTML=html;$('modal').showModal()
+}
+$('close').onclick=()=>$('modal').close();
+$('info').onclick=()=>dialog('Compare the layouts','<p>Choose A, B or C to change the layout while keeping your device, units, time range and chart selection.</p><p><b>A · Enterprise</b> — light, report-oriented view.<br><b>B · Homelab</b> — dark, chart-first view.<br><b>C · Operator</b> — compact table with numeric OIDs.</p><p>Only the three latest Front entrance values and their OK statuses come from the AXIS walk. All names, dates, historical traces, other devices, thresholds and alerts are simulated. Samples are spaced five minutes apart.</p><p>Nothing connects to a device or sends data. CSV export includes all three sensors for the selected period.</p>');
+$('alerts').onclick=()=>dialog('Active alerts · Demo',devices.filter(d=>d.state!=='ok').map(d=>'<button class="dev" data-device="'+d.id+'"><i class="dot '+d.state+'"></i>'+d.name+'<small>'+(d.state==='off'?'Offline · 25 min':'Sensor 3 · '+format(59)+' °'+unit)+'</small></button>').join(''));
+$('query').oninput=list;
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const d=b.dataset;
+ if(d.mode){mode=d.mode;document.body.className=mode;draw();return}
+ if(d.filter){filter=d.filter;list();return}
+ if(d.action==='clear'){filter='all';$('query').value='';list();return}
+ if(d.device!=null){
+  if($('modal').open){$('modal').close();filter='all';$('query').value=''}
+  device=devices[+d.device];hidden.clear();draw();
+  const active=$('list').querySelector('.active');if(active)$('list').scrollLeft+=active.getBoundingClientRect().left-$('list').getBoundingClientRect().left-10;
+  return
+ }
+ if(d.hours){hours=+d.hours;draw();return}
+ if(d.series!=null){
+  const i=+d.series;
+  if(hidden.has(i))hidden.delete(i);else if(hidden.size<2)hidden.add(i);else{$('explain').textContent='Keep one line visible. Enable another sensor first.';return}
+  draw();return
+ }
+ if(d.action==='device'){
+  dialog(device.name,'<p>'+device.model+' · '+labels[device.state]+'</p><p>'+source()+'. Last sample at '+stamp(end-(device.state==='off'?25*60000:0))+' UTC.</p><code>SNMP v2c · Read only<br>Interval · 5 min<br>Series · 3</code><p>'+(device.kind==='camera'?'AXIS-VIDEO-MIB indexes these sensors as common. Physical locations are unknown.':'Demo OIDs use the documentation enterprise number 32473.')+'</p>');return
+ }
+ if(d.sensor!=null){
+  const i=+d.sensor;
+  dialog(device.name+' · '+name(i),'<p>'+(device.kind==='camera'?'AXIS-VIDEO-MIB · Common sensor':'Simulated sensor')+' · Index '+index(i)+'</p><div class="label">Value · Celsius</div><code>'+oid(i)+'</code>'+(device.kind==='camera'?'<div class="label">Status</div><code>'+oid(i).replace('.3.1.4.','.3.1.3.')+'</code>':'')+'<p>'+source()+'. Graph statistics cover the selected interval and exclude missing samples.</p><button class="call" data-only="'+i+'">Isolate on chart</button>');return
+ }
+ if(d.only!=null){hidden=new Set([0,1,2].filter(i=>i!==+d.only));$('modal').close();draw()}
+});
+$('unit').onclick=()=>{unit=unit==='C'?'F':'C';draw()};
+$('export').onclick=()=>{
+ const csv=['timestamp_utc,device,index,oid,temperature_'+unit+',source'];
+ series.forEach((data,i)=>data.forEach(({t,v})=>csv.push([new Date(t).toISOString(),device.name,index(i),oid(i),v==null?'':format(v),device.id===0&&t===end?'fixture':'simulation'].join(','))));
+ const url=URL.createObjectURL(new Blob([csv.join('\r\n')+'\r\n'],{type:'text/csv'}));
+ const a=document.createElement('a');a.href=url;a.download='miberty-'+device.id+'-'+hours+'h.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+};
+draw();window.addEventListener('resize',plot);
+</script></body></html>
