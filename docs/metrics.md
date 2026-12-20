@@ -29,3 +29,9 @@ The decoder accepts up to 2,048 lines of numeric output per device snapshot. Pas
 - A missing value is null. Unknown unit codes are preserved. A decrease can indicate a reset, replacement or wrap. The prototype suppresses the increase across a decrease or a gap. It never infers a wrap from two samples alone.
 
 [Printer MIB v2, RFC 3805](https://www.rfc-editor.org/rfc/rfc3805.html) defines the marker group and PrtMarkerCounterUnitTC. The demo models two independent marker indexes for comparison. Historical data and devices in the standalone dashboard are illustrative. The CLI consumes standard input and does not schedule polls.
+
+## HP Color LaserJet CP1518ni
+
+The [sanitized SNMPv1 capture](../testdata/hp-cp1518ni.txt) contains one marker at index 1.1. Unit 7 and lifetime count 4591 mean 4,591 impressions. Neither a sheet count nor a color breakdown was returned by these two walks. This validates the offline decoder. The live transport was Net-SNMP.
+
+Replay with `./bin/miberty -metrics-walk < testdata/hp-cp1518ni.txt`.

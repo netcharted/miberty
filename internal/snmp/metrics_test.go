@@ -67,3 +67,22 @@ func TestMixedWalk(t *testing.T) {
 		t.Fatal(rows, err)
 	}
 }
+
+// The CP1518ni walk has exactly one marker. Do not manufacture a sheet count.
+func TestHPColorLaserJetCP1518ni(t *testing.T) {
+	f, err := os.Open("../../testdata/hp-cp1518ni.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	rows, err := ReadMetrics(f)
+	if err != nil || len(rows) != 1 {
+		t.Fatalf("expected one marker, got %v, err=%v", rows, err)
+	}
+	m := rows[0]
+	if m.Name != "prtMarkerLifeCount" || m.Index != "1.1" || m.OID != ".1.3.6.1.2.1.43.10.2.1.4.1.1" ||
+		m.Kind != "counter32" || m.Value == nil || *m.Value != 4591 || m.UnitCode == nil || *m.UnitCode != 7 ||
+		m.Unit != "impressions" || m.Quality != "ok" {
+		t.Fatalf("unexpected marker: %+v", m)
+	}
+}
