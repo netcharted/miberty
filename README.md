@@ -30,7 +30,7 @@ Run `make demo` to build the executable and decode the supplied walk. Expect thr
 
 ## Try a printer
 
-Run `make demo-printer` to decode two simulated lifetime counters. See [Native metrics](docs/metrics.md) for a read-only Net-SNMP example. The [offline dashboard prototype](docs/prototypes/dashboard.html) includes an Office printer sample with separate impressions and sheets.
+Run `make demo-printer` to decode two simulated lifetime counters. See [Native metrics](docs/metrics.md) for a read-only Net-SNMP example. The [offline dashboard prototype](docs/prototypes/dashboard.html) opens on a recorded CP1518ni snapshot. Select Office printer for separate simulated impression and sheet counters. Run `make demo-hp` to replay the five captured HP readings.
 
 ## First milestone
 

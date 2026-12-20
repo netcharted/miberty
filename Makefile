@@ -22,3 +22,7 @@ axis-mibs:
 .PHONY: demo-printer
 demo-printer: build
 	./bin/miberty -metrics-walk < testdata/printer-walk.txt
+
+.PHONY: demo-hp
+demo-hp: build
+	cat testdata/hp-cp1518ni.txt testdata/hp-cp1518ni-supplies.txt | ./bin/miberty -metrics-walk

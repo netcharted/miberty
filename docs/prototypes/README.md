@@ -9,7 +9,7 @@ Use the same tasks to compare the Enterprise, Homelab and Operator layouts.
 3. Open Alerts and select Loading bay. Check that the last 25 minutes are missing and the chart leaves a gap.
 4. Export CSV. Look for empty temperature cells for missed polls and check the source column.
 
-Only the last three Front entrance readings and OK statuses use the AXIS fixture. Device names, other devices, history, timestamps and alerts are illustrative. The duration controls describe five-minute sample intervals and the CSV includes both endpoints.
+The HP panel uses recorded supply and lifetime values. The last three Front entrance readings and OK statuses use the AXIS fixture. Other readings, history, timestamps and alerts are illustrative. The duration controls describe five-minute sample intervals and the CSV includes both endpoints.
 
 This is a disposable HTML design prototype. The production UI, storage and live polling remain separate milestones.
 
@@ -22,3 +22,5 @@ Run `python3 sync-skins.py` after editing any built-in YAML. Check for drift wit
 ## Counter review
 
 Choose Office printer. Select Impressions or Sheets and compare the lifetime total with the increase during the selected range. Temperature preferences apply only to gauges in Celsius. Both printer counts are synthetic and independent. CSV contains one row per series and sample with kind, value, unit and source.
+
+After building the Go CLI, run `MIBERTY_CHECK_FIXTURE=1 node docs/prototypes/test.cjs` to compare the embedded HP panel with the decoder output.

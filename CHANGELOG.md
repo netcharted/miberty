@@ -7,3 +7,4 @@
 - Documented the proposed configuration model and milestones.
 - Added an offline AXIS decoder, example walk and optional verified MIB installer.
 - Added native gauge and Counter32 JSON output, Printer-MIB unit discovery and printer charts in the offline prototype.
+- Decoded Printer-MIB supply columns and displayed a recorded HP CP1518ni snapshot with raw capacity, level and percent.

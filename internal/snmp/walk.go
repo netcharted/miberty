@@ -23,7 +23,14 @@ func walkLines(r io.Reader, accept func(string, string, string) error) error {
 		if line > 2048 {
 			return errors.New("walk exceeds 2048 lines")
 		}
-		fields := strings.Fields(scan.Text())
+		text := strings.TrimSpace(scan.Text())
+		if oid, rest, ok := strings.Cut(text, " = STRING: "); ok {
+			if err := accept(oid, "STRING:", rest); err != nil {
+				return fmt.Errorf("line %d: %w", line, err)
+			}
+			continue
+		}
+		fields := strings.Fields(text)
 		if len(fields) == 0 {
 			continue
 		}

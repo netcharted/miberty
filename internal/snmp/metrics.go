@@ -12,15 +12,18 @@ import (
 // Metric retains native integer values. Null and zero have distinct meanings.
 // All supported wire values (Integer32 and Counter32) fit exactly in int64.
 type Metric struct {
-	Name     string `json:"name"`
-	OID      string `json:"oid"`
-	Index    string `json:"index"`
-	Kind     string `json:"kind"`
-	Value    *int64 `json:"value"`
-	Unit     string `json:"unit"`
-	UnitCode *int32 `json:"unit_code,omitempty"`
-	Status   *int32 `json:"status,omitempty"`
-	Quality  string `json:"quality"`
+	Description string   `json:"description,omitempty"`
+	Capacity    *int64   `json:"capacity,omitempty"`
+	Percent     *float64 `json:"percent,omitempty"`
+	Name        string   `json:"name"`
+	OID         string   `json:"oid"`
+	Index       string   `json:"index"`
+	Kind        string   `json:"kind"`
+	Value       *int64   `json:"value"`
+	Unit        string   `json:"unit"`
+	UnitCode    *int32   `json:"unit_code,omitempty"`
+	Status      *int32   `json:"status,omitempty"`
+	Quality     string   `json:"quality"`
 }
 
 const marker = "1.3.6.1.2.1.43.10.2.1."
@@ -46,9 +49,13 @@ func parseIndex(s string) (markerIndex, error) {
 // ReadMetrics decodes a single device snapshot from numeric Net-SNMP output.
 func ReadMetrics(r io.Reader) ([]Metric, error) {
 	var axis []Binding
+	table := supplyTable{}
 	markers := map[markerIndex]Metric{}
 	err := walkLines(r, func(oid, wire, raw string) error {
 		oid = strings.TrimPrefix(oid, ".")
+		if strings.HasPrefix(oid, supplies) {
+			return table.add(oid, wire, raw)
+		}
 		if strings.HasPrefix(oid, entry) {
 			b, err := integerBinding(oid, wire, raw)
 			if err != nil {
@@ -117,17 +124,7 @@ func ReadMetrics(r io.Reader) ([]Metric, error) {
 			out = append(out, m)
 		}
 	}
-	keys := make([]markerIndex, 0, len(markers))
-	for k := range markers {
-		keys = append(keys, k)
-	}
-	slices.SortFunc(keys, func(a, b markerIndex) int {
-		if a.device != b.device {
-			return a.device - b.device
-		}
-		return a.marker - b.marker
-	})
-	for _, key := range keys {
+	for _, key := range sortedKeys(markers) {
 		m := markers[key]
 		m.Name = "prtMarkerLifeCount"
 		m.Index = fmt.Sprintf("%d.%d", key.device, key.marker)
@@ -146,8 +143,23 @@ func ReadMetrics(r io.Reader) ([]Metric, error) {
 		}
 		out = append(out, m)
 	}
+	out = table.appendTo(out)
 	if len(out) == 0 {
 		return nil, errors.New("no supported metrics")
 	}
 	return out, nil
+}
+
+func sortedKeys(markers map[markerIndex]Metric) []markerIndex {
+	keys := make([]markerIndex, 0, len(markers))
+	for k := range markers {
+		keys = append(keys, k)
+	}
+	slices.SortFunc(keys, func(a, b markerIndex) int {
+		if a.device != b.device {
+			return a.device - b.device
+		}
+		return a.marker - b.marker
+	})
+	return keys
 }

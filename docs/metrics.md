@@ -18,7 +18,7 @@ Use an authorized device and a private read-only Net-SNMP profile. Set PRINTER t
 )
 ```
 
-The decoder accepts up to 2,048 lines of numeric output per device snapshot. Pass only the selected integer columns. A failed walk, unsupported device or incomplete response must not be treated as zero.
+The decoder accepts up to 2,048 lines of numeric output per device snapshot. Pass selected numeric columns and optionally quoted supply descriptions. A failed walk, unsupported device or incomplete response must not be treated as zero.
 
 ## Reading the results
 
@@ -35,3 +35,11 @@ The decoder accepts up to 2,048 lines of numeric output per device snapshot. Pas
 The [sanitized SNMPv1 capture](../testdata/hp-cp1518ni.txt) contains one marker at index 1.1. Unit 7 and lifetime count 4591 mean 4,591 impressions. Neither a sheet count nor a color breakdown was returned by these two walks. This validates the offline decoder. The live transport was Net-SNMP.
 
 Replay with `./bin/miberty -metrics-walk < testdata/hp-cp1518ni.txt`.
+
+## Printer supplies
+
+The [supply snapshot](../testdata/hp-cp1518ni-supplies.txt) adds columns 6–9 of prtMarkerSuppliesEntry. Match descriptions, unit codes, capacities and levels by device index and supply index. Use the same read-only walk procedure as above with columns 6 7 8 9 under .1.3.6.1.2.1.43.11.1.1. Redact private text before sharing captures.
+
+For positive capacities, calculate 100 × level / capacity. A native percent (19) is already scaled. Raw negative sentinels are retained with explicit quality and no derived percentage. A negative, missing or zero capacity never supplies a denominator. This ratio describes remaining supply for a cartridge and remaining space for a waste receptacle. Capture column 4 before assuming the class of an unfamiliar supply.
+
+The offline HP preview shows a sample warning threshold of 10%. It has no depletion forecast. A current level alone cannot predict remaining pages.

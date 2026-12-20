@@ -47,6 +47,7 @@ body[data-area] .panel,body[data-area] .metric,body[data-area] aside{border-radi
 @media(min-width:1180px){body.editing{margin-right:412px}body.editing .metric .spark{display:none}body.editing header{gap:7px;padding:12px}body.editing{--side:245px}}
 @media(max-width:1180px){body.editing #studio{max-height:68vh;top:auto}body.editing{padding-bottom:70vh}body.editing #studio{max-height:57vh}}
 @media(max-width:540px){header .row{gap:5px}header .row button{padding:7px;font-size:12px}header{padding:10px;gap:6px}.logo svg{width:25px}header .logo{font-size:18px;gap:5px}#skins svg{display:none}}
+#toners{order:0}.supply{width:100%;display:grid;grid-template-columns:84px minmax(0,1fr) 52px;gap:12px;text-align:left;margin:13px 0;padding:10px 4px}.supply small{display:block;font-size:11px;margin-top:3px}.supply strong{text-align:right;font-size:18px}.track{height:15px;border-radius:6px;overflow:hidden;background:color-mix(in srgb,var(--muted) 26%,var(--panel))}.track span{display:block;height:100%;border-radius:5px;box-shadow:inset 0 0 0 1px #ffffff70}.C #toners{order:3}#toners[hidden],#plotPanel[hidden]{display:none}
 </style></head>
 <body class="B">
 <header>
@@ -70,13 +71,13 @@ body[data-area] .panel,body[data-area] .metric,body[data-area] aside{border-radi
 <label class="search"><svg viewBox="0 0 20 20" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.7"><circle cx="8" cy="8" r="5.8"/><path d="m12 12 6 6"/></svg><input type="search" placeholder="Find a device" id="query" aria-label="Search devices"></label>
 <div class="filters" id="filters"></div>
 <div class="list" id="list"></div>
-<div class="divider"><span class="label">SNMP lab</span><small>9 devices</small></div>
-<p class="description">Offline prototype. Historical samples and alerts are simulated.</p>
+<div class="divider"><span class="label">SNMP lab</span><small>10 devices</small></div>
+<p class="description">Offline prototype. HP and AXIS snapshots are recorded. History and alert rules are simulated.</p>
 </aside>
 <section>
 <div id="heading"></div>
 <div id="metrics" class="metrics"></div>
-<div class="panel plot">
+<div class="panel" id="toners" hidden></div><div class="panel plot" id="plotPanel">
 <div class="between graphhead"><div><h2 id="graphTitle">Temperature history</h2><small id="period"></small></div><div class="row"><div class="tog range" id="ranges"></div><button id="unit" class="outlined" aria-label="Change temperature unit"></button></div></div>
 <div class="chart" id="chart"></div>
 <div class="between chartfoot"><span id="explain"></span><span>UTC · Simulated history</span></div>
@@ -101,6 +102,7 @@ server:'M3 3h18v7H3z M3 14h18v7H3z M6 6.5h1m3 0h1m-5 11h1m3 0h1',
 alert:'M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zm5 10h4',
 info:'M12 11v6m0-11v1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0'};
 function icon(type,size=20){return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[type]+'"/></svg>'}
+icons.hp=icons.printer;
 const devices=[
  ['Front entrance','AXIS P3225-LV Mk II','camera',[35,20,43],'ok'],
  ['Core switch','24-port PoE','switch',[41,38,47],'ok'],
@@ -110,12 +112,30 @@ const devices=[
  ['Access switch','8-port PoE','switch',[32,33,39],'ok'],
  ['Loading bay','AXIS P3225-LV Mk II','camera',[29,22,42],'off'],
  ['Compute 02','Rack server','server',[36,45,46],'ok'],
- ['Office printer','Printer-MIB · Demo','printer',[12480,8944],'ok']
+ ['Office printer','Printer-MIB · Demo','printer',[12480,8944],'ok'],
+ ['HP LaserJet','Color CP1518ni','hp',[],'warn']
 ].map(([name,model,kind,values,state],id)=>({name,model,kind,values,state,id}));
+const hpSnapshot=[{"name":"prtMarkerLifeCount","oid":".1.3.6.1.2.1.43.10.2.1.4.1.1","index":"1.1","kind":"counter32","value":4591,"unit":"impressions","unit_code":7,"quality":"ok"},{"description":"Black Cartridge HP CB540A","capacity":2886654,"percent":5.999991685875758,"name":"prtMarkerSuppliesLevel","oid":".1.3.6.1.2.1.43.11.1.1.9.1.1","index":"1.1","kind":"gauge","value":173199,"unit":"items","unit_code":18,"quality":"ok"},{"description":"Cyan Cartridge HP CB541A","capacity":2364962,"percent":69.00000930247505,"name":"prtMarkerSuppliesLevel","oid":".1.3.6.1.2.1.43.11.1.1.9.1.2","index":"1.2","kind":"gauge","value":1631824,"unit":"items","unit_code":18,"quality":"ok"},{"description":"Magenta Cartridge HP CB543A","capacity":2103943,"percent":69.00001568483557,"name":"prtMarkerSuppliesLevel","oid":".1.3.6.1.2.1.43.11.1.1.9.1.3","index":"1.3","kind":"gauge","value":1451721,"unit":"items","unit_code":18,"quality":"ok"},{"description":"Yellow Cartridge HP CB542A","capacity":2112011,"percent":67.99997727284564,"name":"prtMarkerSuppliesLevel","oid":".1.3.6.1.2.1.43.11.1.1.9.1.4","index":"1.4","kind":"gauge","value":1436167,"unit":"items","unit_code":18,"quality":"ok"}];
+const isHP=()=>device.kind==='hp';
+const cartridges=hpSnapshot.slice(1);
+const lowest=cartridges.reduce((a,b)=>a.percent<b.percent?a:b);
+const lowLabel=lowest.description.split(' ')[0]+' · '+Math.round(lowest.percent)+'%';
+function showHP(){
+ const tones=['#17191e','#00b7ea','#ef4496','#ffd33e'];
+ $('heading').innerHTML='<div class="intro between"><div><h1>HP Color LaserJet CP1518ni'+status('warn')+'</h1><p>SNMP v1 · Printer-MIB · Recorded snapshot</p></div><button class="outlined" data-action="hpinfo">Device details</button></div>';
+ $('metrics').innerHTML='<div class="metric"><small>Lifetime impressions</small><strong>'+hpSnapshot[0].value.toLocaleString('en-US')+'</strong><small>Counter32 · Index 1.1</small></div><div class="metric"><small>Lowest cartridge</small><strong class="warn">'+Math.round(lowest.percent)+'%</strong><small>'+lowest.description.split(' Cartridge HP ').join(' · ')+'</small></div><div class="metric"><small>Below 10%</small><strong>'+cartridges.filter(m=>m.percent<10).length+' / '+cartridges.length+'</strong><small>Demo alert threshold</small></div>';
+ $('toners').innerHTML='<div class="between"><h2>Toner remaining</h2><small>Level / capacity</small></div>'+cartridges.map((m,i)=>{
+  const color=m.description.split(' ')[0],sku=m.description.split(' ').at(-1);
+  return '<button class="supply" data-toner="'+i+'"><span>'+color+'<small>'+sku+'</small></span><span class="track"><span style="background:'+tones[i]+';width:'+m.percent+'%"></span></span><strong class="'+(m.percent<10?'warn':'')+'">'+Math.round(m.percent)+'%</strong></button>'
+ }).join('')+'<small>One reading per cartridge. History and depletion estimates need more samples.</small>';
+ $('tableTitle').textContent='Supply details';
+ $('inventory').innerHTML='<table><thead><tr><th>Cartridge</th><th>Index</th><th>Level</th><th>Capacity</th><th>Unit</th><th>Details</th></tr></thead><tbody>'+cartridges.map((m,i)=>'<tr><td>'+m.description.split(' ').at(-1)+'</td><td>'+m.index+'</td><td>'+m.value.toLocaleString('en-US')+'</td><td>'+m.capacity.toLocaleString('en-US')+'</td><td>items (18)</td><td><button data-toner="'+i+'">OID ↗</button></td></tr>').join('')+'</tbody></table>';
+ series=[];list()
+}
 const labels={ok:'Healthy',warn:'Warning',off:'Offline'};
 const layouts={A:'Enterprise',B:'Homelab',C:'Operator'};
 const end=Date.UTC(2026,0,15,22), colors=['var(--s1)','var(--s2)','var(--s3)'];
-let mode='B', device=devices[0], hours=6, unit='C',filter='all', hidden=new Set(), series=[], cursor=-1;
+let mode='B', device=devices[9], hours=6, unit='C',filter='all', hidden=new Set(), series=[], cursor=-1;
 const printer=()=>device.kind==='printer';
 const counters=['impressions','sheets'];
 const temperature=x=>unit==='C'?x:x*1.8+32;
@@ -167,9 +187,9 @@ function samples(i){
 }
 function list(){
  const q=$('query').value.toLowerCase().trim();
- const results=[devices[0],devices[8],...devices.slice(1,8)].filter(d=>(filter==='all'||(filter==='ok'?d.state==='ok':d.state!=='ok'))&&(d.name+' '+d.model).toLowerCase().includes(q));
+ const results=[devices[9],devices[0],devices[8],...devices.slice(1,8)].filter(d=>(filter==='all'||(filter==='ok'?d.state==='ok':d.state!=='ok'))&&(d.name+' '+d.model).toLowerCase().includes(q));
  $('count').textContent=results.length+' / '+devices.length;
- $('filters').innerHTML=[['all','All'],['ok','Healthy · 7'],['issues','Issues · 2']].map(([k,l])=>btn('filter',k,l,k===filter)).join('');
+ $('filters').innerHTML=[['all','All'],['ok','Healthy · 7'],['issues','Issues · 3']].map(([k,l])=>btn('filter',k,l,k===filter)).join('');
  $('list').innerHTML=results.map(d=>'<button data-device="'+d.id+'" class="dev '+(d===device?'active':'')+'" aria-pressed="'+(d===device)+'" aria-label="'+d.name+', '+labels[d.state]+'"><span class="box">'+icon(d.kind)+'</span><span>'+d.name+'<small>'+d.model+'</small></span><em class="'+d.state+'">'+labels[d.state]+'</em><i class="dot '+d.state+'"></i></button>').join('')||'<div class="nothing">No matching devices<br><button data-action="clear">Clear filters</button></div>';
 }
 function spark(data,i){
@@ -178,8 +198,10 @@ function spark(data,i){
 }
 function draw(){
  $('modes').innerHTML=Object.keys(layouts).map(k=>btn('mode',k,'<b>'+k+'</b>'+layouts[k],builtin(skin.name)==='ABC'.indexOf(k))).join('');
- $('alerts').innerHTML=icon('alert',17)+' Alerts <span class="warn">2</span>';
+ $('alerts').innerHTML=icon('alert',17)+' Alerts <span class="warn">3</span>';
  $('foot').textContent=skin.name+' · Interactive prototype';
+ $('plotPanel').hidden=isHP();$('toners').hidden=!isHP();
+ if(isHP()){showHP();return}
  $('heading').innerHTML='<div class="intro between"><div><h1>'+device.name+status(device.state)+'</h1><p>'+device.model+'<span>·</span>SNMP v2c<span>·</span>'+source()+'</p></div><div class="row"><button class="outlined" data-action="device">'+icon('info',16)+' Device details</button></div></div>'+(device.state==='ok'?'':'<div class="notice">'+(device.state==='warn'?'Sensor 3 exceeds the simulated 55 °C limit.':'No response for 25 minutes. Missing samples appear as gaps.')+'</div>');
  $('period').textContent=stamp(end-hours*3600000)+' – '+stamp(end);
  $('unit').style.display=printer()?'none':'';
@@ -201,6 +223,7 @@ function draw(){
  list();plot();
 }
 function plot(){
+ if(isHP())return;
  const el=$('chart'), W=Math.max(220,el.clientWidth), H=W<550?205:skin['chart.height'],L=printer()?56:40,R=W-13,T=14,B=H-29;
  cursor=-1;const X=j=>L+(R-L)*j/(series[0].length-1);
  const all=series.filter((_,i)=>!printer()||!hidden.has(i)).flat().filter(d=>d.v!=null).map(d=>convert(d.v));
@@ -246,8 +269,8 @@ function dialog(title,html){
  $('title').textContent=title;$('details').innerHTML=html;$('modal').showModal()
 }
 $('close').onclick=()=>$('modal').close();
-$('info').onclick=()=>dialog('Compare the layouts','<p>Open Skins to import or edit YAML. Choose A, B or C to change the layout while keeping your device, units, time range and chart selection.</p><p><b>A · Enterprise</b> — light, report-oriented view.<br><b>B · Homelab</b> — dark, chart-first view.<br><b>C · Operator</b> — compact table with numeric OIDs.</p><p>Only the three latest Front entrance values and their OK statuses come from the AXIS walk. All names, dates, historical traces, other devices, thresholds and alerts are simulated. Samples are spaced five minutes apart.</p><p>Appearance preferences are saved locally when available. Nothing connects to a device or sends data. CSV export includes every displayed metric for the selected period.</p>');
-$('alerts').onclick=()=>dialog('Active alerts · Demo',devices.filter(d=>d.state!=='ok').map(d=>'<button class="dev" data-device="'+d.id+'"><i class="dot '+d.state+'"></i>'+d.name+'<small>'+(d.state==='off'?'Offline · 25 min':'Sensor 3 · '+String(+temperature(59).toFixed(1))+' °'+unit)+'</small></button>').join(''));
+$('info').onclick=()=>dialog('Compare the layouts','<p>Open Skins to import or edit YAML. Choose A, B or C to change the layout while keeping your device, units, time range and chart selection.</p><p><b>A · Enterprise</b> — light, report-oriented view.<br><b>B · Homelab</b> — dark, chart-first view.<br><b>C · Operator</b> — compact table with numeric OIDs.</p><p>The HP snapshot and three current Front entrance readings come from recorded SNMP walks. Dates, history, other device readings and alert thresholds are simulated. Samples are spaced five minutes apart.</p><p>Appearance preferences are saved locally when available. Nothing connects to a device or sends data. CSV export includes every displayed metric for the selected period.</p>');
+$('alerts').onclick=()=>dialog('Active alerts · Demo',devices.filter(d=>d.state!=='ok').map(d=>'<button class="dev" data-device="'+d.id+'"><i class="dot '+d.state+'"></i>'+d.name+'<small>'+(d.kind==='hp'?lowLabel:d.state==='off'?'Offline · 25 min':'Sensor 3 · '+String(+temperature(59).toFixed(1))+' °'+unit)+'</small></button>').join(''));
 $('query').oninput=list;
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
@@ -260,6 +283,11 @@ document.addEventListener('click',e=>{
   device=devices[+d.device];hidden.clear();if(printer())hidden.add(1);draw();
   const active=$('list').querySelector('.active');if(active)$('list').scrollLeft+=active.getBoundingClientRect().left-$('list').getBoundingClientRect().left-10;
   return
+ }
+ if(d.action==='hpinfo'){dialog(device.name,'<p>Read-only snapshot from an HP Color LaserJet CP1518ni. No live polling. The 10% warning is a local example, not a printer fault.</p><p>Lifetime impressions</p><code>'+hpSnapshot[0].oid+'</code>');return}
+ if(d.toner!=null){
+  const m=cartridges[+d.toner];
+  dialog(m.description,'<p>'+m.value+' / '+m.capacity+' items · '+Math.round(m.percent)+'% remaining</p>'+['Description','Unit','Capacity','Level'].map((key,i)=>'<small>'+key+'</small><code>.1.3.6.1.2.1.43.11.1.1.'+(6+i)+'.'+m.index+'</code>').join(''));return
  }
  if(d.hours){hours=+d.hours;draw();return}
  if(d.series!=null){
@@ -285,10 +313,10 @@ document.addEventListener('click',e=>{
 });
 $('unit').onclick=()=>{unit=unit==='C'?'F':'C';draw()};
 $('export').onclick=()=>{
- const csv=['timestamp_utc,device,index,oid,kind,value,unit,source'];
+ const csv=isHP()?['device,index,oid,description,kind,value,unit,capacity,percent,source',...hpSnapshot.map(m=>[device.name,m.index,m.oid,m.description||m.name,m.kind,m.value,m.unit,m.capacity??'',m.percent==null?'':m.percent.toFixed(2),'fixture'].join(','))]:['timestamp_utc,device,index,oid,kind,value,unit,source'];
  series.forEach((data,i)=>data.forEach(({t,v})=>csv.push([new Date(t).toISOString(),device.name,index(i),oid(i),printer()?'counter32':'gauge',v==null?'':format(v),printer()?counters[i]:'°'+unit,device.id===0&&t===end?'fixture':'simulation'].join(','))));
  const url=URL.createObjectURL(new Blob([csv.join('\r\n')+'\r\n'],{type:'text/csv'}));
- const a=document.createElement('a');a.href=url;a.download='miberty-'+device.id+'-'+hours+'h.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+ const a=document.createElement('a');a.href=url;a.download=isHP()?'hp-cp1518ni-snapshot.csv':'miberty-'+device.id+'-'+hours+'h.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
 };
 // A small, closed YAML profile: two mapping levels, documented scalar types only.
 const shipped=/* skins:start */

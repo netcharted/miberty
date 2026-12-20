@@ -9,6 +9,23 @@ const window={addEventListener(){}},URL={createObjectURL:b=>{file=b},revokeObjec
 const click=dataset=>events.click({target:{closest:()=>({dataset})}});
 eval(code+`
 assert.equal(skin.name,'Homelab');
+assert(isHP());
+if(process.env.MIBERTY_CHECK_FIXTURE){
+ const path=require('node:path'),root=path.resolve(__dirname,'../..');
+ const input=['hp-cp1518ni','hp-cp1518ni-supplies'].map(n=>fs.readFileSync(path.join(root,'testdata',n+'.txt'),'utf8')).join('');
+ const actual=require('node:child_process').execFileSync(process.env.MIBERTY_BIN||path.join(root,'bin/miberty'),['-metrics-walk'],{input,encoding:'utf8'});
+ assert.deepEqual(hpSnapshot,JSON.parse(actual));
+}
+for(const mode of ['A','B','C']){
+ click({mode});assert($('plotPanel').hidden);
+ assert.deepEqual(cartridges.map(m=>Math.round(m.percent)),[6,69,69,68]);
+ assert($('toners').innerHTML.includes('CB543A'));
+ click({toner:2});assert($('details').innerHTML.includes('.9.1.3'));
+ $('close').onclick();
+}
+$('export').onclick();
+file.text().then(txt=>{assert(txt.includes('CB540A,gauge,173199,items,2886654,6.00'));assert(txt.includes('4591,impressions'));assert.equal(txt.trim().split('\\n').length,6)});
+click({device:0});click({mode:'B'});assert(!$('plotPanel').hidden);
 $('skins').onclick();assert.equal($('library').options.length,3);
 $('duplicate').onclick();
 $('yaml').value=$('yaml').value.replace('Homelab copy','Ocean').replace('#59e3cb','#ffaabb').replace('sidebar: left','sidebar: right');
@@ -70,7 +87,7 @@ $('export').onclick();
 file.text().then(txt=>{assert(txt.includes('counter32,8944,sheets'));assert(txt.includes('counter32,12480,impressions'));assert(!txt.includes('°'))});
 click({device:0});click({hours:6});
 assert.equal(format(20),'68');
-click({filter:'issues'});assert.equal($('count').textContent,'2 / 9');
+click({filter:'issues'});assert.equal($('count').textContent,'3 / 10');
 $('export').onclick();
 `);
 file.text().then(txt=>{assert.equal(txt.trim().split('\n').length,220);assert.equal(txt.match(/fixture/g).length,3);console.log('Skin round-trip, preview, cancel, rejection, 60 chart configurations, fixture, gaps, filters, units, sensor details, CSV passed')})
