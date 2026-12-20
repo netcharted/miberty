@@ -4,7 +4,7 @@
 
 MIBerty is a self-hosted SNMP monitoring project by Netcharted. The goal is to let you import a vendor MIB, explore a device, select a few readings, and see their history without running a separate database or dashboard service.
 
-**Pre-alpha.** The current build decodes AXIS and Printer-MIB walks and serves three HTTP endpoints. SNMP polling, persistence, configuration loading and the web UI are planned. There is no published container image yet.
+**Pre-alpha.** The current build decodes AXIS and Printer-MIB walks and serves three HTTP endpoints. A separate local collector supports two fixed profiles and SQLite. The HTTP service does not yet serve these samples. There is no published container image yet.
 
 ## Run locally
 
@@ -23,6 +23,25 @@ curl -fsS http://127.0.0.1:8161/api/v1/version
 ```
 
 Expect `{"status":"ok"}`, `{"status":"ready"}` and `{"version":"dev"}`. Readiness currently covers HTTP only. The root URL returns 404. Stop with Ctrl-C or `docker compose down`. Keep the unauthenticated development service on loopback.
+
+## Local collector (macOS and Linux)
+
+Install Net-SNMP (snmpget) and sqlite3 with JSON support. The development collector uses these local tools to keep the Go service dependency-free. It runs separately from the HTTP server, container and offline dashboard.
+
+Create a private directory named `private/live` with a `devices.json` array. Use your own IPv4 addresses in place of the documentation addresses.
+
+```json
+[
+  {"id":"lab-camera","host":"192.0.2.1","version":"2c","profile":"axis"},
+  {"id":"lab-printer","host":"192.0.2.2","version":"1","profile":"hp"}
+]
+```
+
+For each ID, create `private/live/<id>/snmp.conf` with mode 600 and a Net-SNMP defCommunity directive containing the read-only community. Keep this directory outside cloud sync where possible. Use `./bin/miberty-poll -config /absolute/private/directory` after `make poll-build` for a separate config location.
+
+Run `make live-once` for a single pass or `make live` for continuous collection until Ctrl-C. The collector issues one GET per device with a two-second timeout and one retry, then waits 60 seconds after the round. The fixed AXIS profile reads status and temperature for 1.1 through 1.3. The HP profile reads marker 1.1 and supplies 1.1 through 1.4. These indexes match the fixtures. A failed GET leaves a gap.
+
+Successful snapshots append to the SQLite WAL database in the user configuration directory under `MIBerty/samples.sqlite` (on macOS, `~/Library/Application Support/MIBerty/samples.sqlite`). Override with `-db`. The samples table stores UTC timestamps, device IDs, OIDs, values, units, quality and full metric JSON. There is no automatic retention yet.
 
 ## Try the AXIS decoder
 

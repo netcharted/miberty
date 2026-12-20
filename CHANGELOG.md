@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added a local Net-SNMP GET collector for fixed AXIS and HP profiles with SQLite WAL history.
+
 - Added the Go HTTP service with liveness, readiness and version endpoints.
 - Added a local container build, CI checks and an offline AXIS temperature fixture.
 - Documented the proposed configuration model and milestones.

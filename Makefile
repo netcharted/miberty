@@ -26,3 +26,12 @@ demo-printer: build
 .PHONY: demo-hp
 demo-hp: build
 	cat testdata/hp-cp1518ni.txt testdata/hp-cp1518ni-supplies.txt | ./bin/miberty -metrics-walk
+
+.PHONY: live live-once poll-build
+poll-build:
+	mkdir -p bin
+	go build -trimpath -o bin/miberty-poll ./cmd/miberty-poll
+live: poll-build
+	./bin/miberty-poll
+live-once: poll-build
+	./bin/miberty-poll -once
