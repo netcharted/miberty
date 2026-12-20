@@ -1,0 +1,28 @@
+version: 1
+name: "Homelab"
+layout:
+  view: dashboard
+  sidebar: left
+  font: sans
+  radius: 16
+  padding: 22
+chart:
+  height: 260
+  stroke: 2.2
+  area: true
+  sparklines: true
+colors:
+  background: "#0a1019"
+  panel: "#101a27"
+  text: "#eef4fb"
+  muted: "#9baec3"
+  border: "#233246"
+  accent: "#59e3cb"
+  selected: "#122f37"
+  healthy: "#56deb1"
+  warning: "#ffc266"
+  offline: "#ff8996"
+  sensor1: "#38d7c8"
+  sensor2: "#69aaff"
+  sensor3: "#c19aff"
+  grid: "#243548"

@@ -1,0 +1,28 @@
+version: 1
+name: "Operator"
+layout:
+  view: table
+  sidebar: left
+  font: mono
+  radius: 3
+  padding: 13
+chart:
+  height: 225
+  stroke: 1.4
+  area: false
+  sparklines: false
+colors:
+  background: "#0e1012"
+  panel: "#14171a"
+  text: "#f0f1ed"
+  muted: "#abb3ba"
+  border: "#31363b"
+  accent: "#ccf380"
+  selected: "#243021"
+  healthy: "#56deb1"
+  warning: "#ffc266"
+  offline: "#ff8996"
+  sensor1: "#38d7c8"
+  sensor2: "#69aaff"
+  sensor3: "#c19aff"
+  grid: "#2d3236"

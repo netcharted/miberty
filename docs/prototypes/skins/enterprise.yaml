@@ -1,0 +1,28 @@
+version: 1
+name: "Enterprise"
+layout:
+  view: report
+  sidebar: right
+  font: sans
+  radius: 9
+  padding: 22
+chart:
+  height: 230
+  stroke: 2
+  area: false
+  sparklines: false
+colors:
+  background: "#f3f6fa"
+  panel: "#ffffff"
+  text: "#172d46"
+  muted: "#526981"
+  border: "#dce4ed"
+  accent: "#155bb8"
+  selected: "#eaf2ff"
+  healthy: "#087758"
+  warning: "#a65404"
+  offline: "#bc334d"
+  sensor1: "#008375"
+  sensor2: "#205ed7"
+  sensor3: "#9536ae"
+  grid: "#e7edf4"

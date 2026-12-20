@@ -1,6 +1,6 @@
 # Dashboard design review
 
-Open [dashboard.html](dashboard.html) directly in a modern browser. This offline study runs independently of the Go server. It makes no requests and stores no preferences.
+Open [dashboard.html](dashboard.html) directly in a modern browser. This offline study runs independently of the Go server. It makes no network requests. The selected skin and custom YAML are saved in browser storage when available.
 
 Use the same tasks to compare the Enterprise, Homelab and Operator layouts.
 
@@ -12,3 +12,9 @@ Use the same tasks to compare the Enterprise, Homelab and Operator layouts.
 Only the last three Front entrance readings and OK statuses use the AXIS fixture. Device names, other devices, history, timestamps and alerts are illustrative. The duration controls describe five-minute sample intervals and the CSV includes both endpoints.
 
 This is a disposable HTML design prototype. The production UI, storage and live polling remain separate milestones.
+
+## Skin studio
+
+Select **Skins**, choose a preset, then **Duplicate**. Change a color, click **Preview**, then **Apply & save** or **Cancel**. Press Escape to cancel. Export a YAML file to share it or keep a backup. File-based browser storage may be isolated per file or disabled. See the [skin format](skins/README.md).
+
+Run `python3 sync-skins.py` after editing any built-in YAML. Check for drift with `python3 sync-skins.py --check`. Run `node test.cjs` for the DOM-stub regression tests. The test uses only trusted local dashboard source and never executes imported YAML.

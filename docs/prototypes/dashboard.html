@@ -17,13 +17,53 @@ dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);bor
 @media(max-width:1080px){.A main,main,.C main{grid-template-columns:245px minmax(0,1fr);gap:12px}.A main{grid-template-columns:minmax(0,1fr) 245px}.metric{padding:13px}.metric .spark{display:none}.A .metric small{position:static}.dev{gap:7px;padding:10px 5px;font-size:13px}.C .dev em{display:none}.filters button{padding:5px}body{--pad:15px}.C .metric{display:block}.C .metric strong{margin-top:5px}}
 @media(max-width:820px){header{gap:12px}header .tog{order:3;width:100%}header .tog button{flex:1;padding:7px 3px}.A main,main,.C main{display:flex;flex-direction:column;width:94%;margin:14px auto}section,aside{width:100%}aside{padding:10px}.list{display:flex;overflow:auto}.dev{min-width:max-content;width:auto;padding:7px 10px}.dev .box,.divider,.description{display:none}.dev small{font-size:11px}.filters{margin:6px 0}.search{margin:9px 0 2px}.metrics{gap:6px}.metric .spark{display:none}.metric{padding:10px}.metric strong,.A .metric strong{font-size:25px}.metric strong span{font-size:13px}.metric .row{font-size:12px}.C .dev{min-width:max-content}.chart>svg,.A .chart>svg{height:208px}.intro p{font-size:12px}.intro{gap:4px}.intro h1{font-size:23px}section{gap:10px}header .logo{font-size:20px}.C header{padding:12px}.range button{font-size:12px;padding:5px 8px}aside>.between{padding:0}.C .metrics{flex-wrap:wrap}.C .metric{min-width:90px}footer{gap:6px}}
 @media(max-width:480px){header .tog b{display:none}.metric .row{font-size:11px}.metric{padding:10px 7px}.metric small{font-size:10px}.metric strong,.A .metric strong{font-size:22px}.intro>.row{width:100%;justify-content:flex-end}.intro button{font-size:12px;padding:5px 9px}.chartfoot{font-size:11px}.C .intro h1{font-size:18px}.graphhead{gap:7px}.C .metric .row{font-size:10px}.tabletitle small{display:none}}
+body{--side:clamp(255px,23vw,346px)}
+@media(min-width:821px){
+ body[data-side=left] main{grid-template-columns:var(--side) minmax(0,1fr)}
+ body[data-side=right] main{grid-template-columns:minmax(0,1fr) var(--side)}
+ body[data-side=right] aside,body[data-side=left] section{grid-row:1;grid-column:2}
+ body[data-side=left] aside,body[data-side=right] section{grid-row:1;grid-column:1}
+ body .chart>svg,body.A .chart>svg,body.C .chart>svg{height:var(--height)}
+}
+body[data-font=mono]{font-family:ui-monospace,Menlo,monospace}
+body[data-font=sans]{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+body[data-spark=false] .metric .spark{display:none}
+@media(min-width:1251px){body[data-spark=true]:not(.C) .metric .spark{display:block}body.A[data-spark=true] .metric small{position:static}}
+body[data-area] .panel,body[data-area] .metric,body[data-area] aside{border-radius:var(--radius)}
+#skins{color:var(--accent)}
+#studio{--ink:#ecf3fa;--muted:#afc1d5;--bg:#0b131e;--panel:#142132;--line:#344760;--on:#12383b;--accent:#69e6cf;--warn:#ffbf64;position:fixed;right:12px;top:12px;bottom:12px;z-index:10;background:var(--panel);color:var(--ink);border:1px solid var(--line);box-shadow:0 12px 60px #0004;border-radius:14px;padding:16px;width:min(395px,calc(100% - 24px));overflow:auto}
+#studio:not([hidden]){display:flex;flex-direction:column;gap:11px}
+#studio .row{flex-wrap:wrap;gap:6px}
+#studio button{font-size:13px;padding:8px}
+#studio select,#studio textarea{border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:10px;border-radius:8px;min-width:0}
+#studio select{flex:1}
+#studio textarea{resize:vertical;flex:1;min-height:170px;font:13px/1.55 ui-monospace,Menlo,monospace;white-space:pre;tab-size:2}
+#response{font-size:12px;min-height:18px;overflow-wrap:anywhere}
+#notice{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 15px;box-shadow:0 5px 24px #0004;z-index:12}
+#studio .bottom{border-top:1px solid var(--line);padding-top:10px}
+#studio p{font-size:12px;color:var(--muted)}
+#studio button:disabled{opacity:.4;cursor:default}
+#studio textarea:focus{outline:1px solid var(--accent)}
+@media(min-width:1180px){body.editing{margin-right:412px}body.editing .metric .spark{display:none}body.editing header{gap:7px;padding:12px}body.editing{--side:245px}}
+@media(max-width:1180px){body.editing #studio{max-height:68vh;top:auto}body.editing{padding-bottom:70vh}body.editing #studio{max-height:57vh}}
+@media(max-width:540px){header .row{gap:5px}header .row button{padding:7px;font-size:12px}header{padding:10px;gap:6px}.logo svg{width:25px}header .logo{font-size:18px;gap:5px}#skins svg{display:none}}
 </style></head>
 <body class="B">
 <header>
 <div class="logo"><svg width="34" height="32" viewBox="0 0 36 32" aria-hidden="true"><path d="M3 26V6l15 16L33 6v20" stroke="currentColor" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round" fill="none"/><circle cx="18" cy="7" r="3.5" fill="currentColor"/></svg>MIBerty</div>
 <nav class="tog" aria-label="Compare layouts" id="modes"></nav>
-<div class="row"><button class="outlined" id="alerts"></button><button class="outlined" id="info" aria-label="About this prototype">?</button></div>
+<div class="row"><button id="skins" class="outlined" aria-label="Open skin studio"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 5h7m3 0h6M2 15h3m4 0h9"/><circle cx="11" cy="5" r="2"/><circle cx="7" cy="15" r="2"/></svg>Skins</button><button class="outlined" id="alerts"></button><button class="outlined" id="info" aria-label="About this prototype">?</button></div>
 </header>
+<div id="studio" hidden role="region" aria-label="Skin editor">
+ <div class="between"><h2>Skin studio</h2><button class="outlined" id="cancel" aria-label="Cancel and close">✕</button></div>
+ <div class="row"><select id="library" aria-label="Choose a skin"></select><button class="outlined" id="duplicate">Duplicate</button><button id="remove" aria-label="Delete selected custom skin">Delete</button></div>
+ <div class="between"><span class="label">YAML · v1</span><div class="row"><button id="importSkin">Import</button><input type="file" id="pick" hidden accept=".yaml,.yml"><button id="exportSkin">Export YAML ↓</button></div></div>
+ <textarea id="yaml" aria-label="Skin YAML" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+ <p>Use two spaces and quote hex colors. Duplicate a built-in to customize it. Escape cancels preview.</p>
+ <div id="response" role="status" aria-live="polite"></div>
+ <div class="between bottom"><button id="revert">Cancel</button><div class="row"><button id="preview" class="outlined">Preview</button><button class="call" id="apply">Apply &amp; save</button></div></div>
+</div>
+<div id="notice" role="status" hidden></div>
 <main>
 <aside>
 <div class="between"><h2>Devices</h2><span class="count" id="count"></span></div>
@@ -106,9 +146,9 @@ function spark(data,i){
  return '<svg class="spark" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="'+colors[i]+'" stroke-width="1.8" stroke-linejoin="round" points="'+vals.map((v,j)=>j*100/(data.length-1)+','+(32-26*(v-lo)/(hi-lo||1))).join(' ')+'"/></svg>';
 }
 function draw(){
- $('modes').innerHTML=Object.keys(layouts).map(k=>btn('mode',k,'<b>'+k+'</b>'+layouts[k],mode===k)).join('');
+ $('modes').innerHTML=Object.keys(layouts).map(k=>btn('mode',k,'<b>'+k+'</b>'+layouts[k],builtin(skin.name)==='ABC'.indexOf(k))).join('');
  $('alerts').innerHTML=icon('alert',17)+' Alerts <span class="warn">2</span>';
- $('foot').textContent=mode+' / '+layouts[mode]+' · Interactive prototype';
+ $('foot').textContent=skin.name+' · Interactive prototype';
  $('heading').innerHTML='<div class="intro between"><div><h1>'+device.name+status(device.state)+'</h1><p>'+device.model+'<span>·</span>SNMP v2c<span>·</span>'+source()+'</p></div><div class="row"><button class="outlined" data-action="device">'+icon('info',16)+' Device details</button></div></div>'+(device.state==='ok'?'':'<div class="notice">'+(device.state==='warn'?'Sensor 3 exceeds the simulated 55 °C limit.':'No response for 25 minutes. Missing samples appear as gaps.')+'</div>');
  $('period').textContent=stamp(end-hours*3600000)+' – '+stamp(end);
  $('unit').textContent='°'+unit;
@@ -126,7 +166,7 @@ function draw(){
  list();plot();
 }
 function plot(){
- const el=$('chart'), W=Math.max(220,el.clientWidth), H=mode==='C'?225:W<550?205:260,L=40,R=W-13,T=14,B=H-29;
+ const el=$('chart'), W=Math.max(220,el.clientWidth), H=W<550?205:skin['chart.height'],L=40,R=W-13,T=14,B=H-29;
  cursor=-1;const X=j=>L+(R-L)*j/(series[0].length-1);
  const all=series.flat().filter(d=>d.v!=null).map(d=>convert(d.v));
  const step=unit==='C'?5:10, lo=Math.floor((Math.min(...all)-1)/step)*step,hi=Math.ceil((Math.max(...all)+1)/step)*step;
@@ -146,8 +186,8 @@ function plot(){
   let points='',last=0;
   data.forEach(({v},j)=>{if(v!=null){last=j;points+=(j?'L':'M')+X(j).toFixed(2)+' '+Y(v).toFixed(2)}});
   const color=colors[i];
-  if(mode==='B')html+='<defs><linearGradient id="grad'+i+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".16"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs><path fill="url(#grad'+i+')" d="'+points+'L'+X(last)+' '+B+'H'+L+'Z"/>';
-  html+='<path d="'+points+'" fill="none" stroke="'+color+'" stroke-width="'+(mode==='C'?1.4:2.2)+'" stroke-linejoin="round"/><circle cx="'+X(last)+'" cy="'+Y(data[last].v)+'" r="4" stroke="var(--panel)" stroke-width="1.5" fill="'+color+'"/>';
+  if(skin['chart.area']==='true')html+='<defs><linearGradient id="grad'+i+'" x1="0" y1="0" x2="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".16"/><stop offset="1" stop-color="'+color+'" stop-opacity="0"/></linearGradient></defs><path fill="url(#grad'+i+')" d="'+points+'L'+X(last)+' '+B+'H'+L+'Z"/>';
+  html+='<path d="'+points+'" fill="none" stroke="'+color+'" stroke-width="'+skin['chart.stroke']+'" stroke-linejoin="round"/><circle cx="'+X(last)+'" cy="'+Y(data[last].v)+'" r="4" stroke="var(--panel)" stroke-width="1.5" fill="'+color+'"/>';
  });
  el.innerHTML=html+'<g id="cross"></g></svg><div hidden class="tip" id="tip"></div>';
  $('explain').textContent='Select a sensor card to toggle its line.';
@@ -171,13 +211,13 @@ function dialog(title,html){
  $('title').textContent=title;$('details').innerHTML=html;$('modal').showModal()
 }
 $('close').onclick=()=>$('modal').close();
-$('info').onclick=()=>dialog('Compare the layouts','<p>Choose A, B or C to change the layout while keeping your device, units, time range and chart selection.</p><p><b>A · Enterprise</b> — light, report-oriented view.<br><b>B · Homelab</b> — dark, chart-first view.<br><b>C · Operator</b> — compact table with numeric OIDs.</p><p>Only the three latest Front entrance values and their OK statuses come from the AXIS walk. All names, dates, historical traces, other devices, thresholds and alerts are simulated. Samples are spaced five minutes apart.</p><p>Nothing connects to a device or sends data. CSV export includes all three sensors for the selected period.</p>');
+$('info').onclick=()=>dialog('Compare the layouts','<p>Open Skins to import or edit YAML. Choose A, B or C to change the layout while keeping your device, units, time range and chart selection.</p><p><b>A · Enterprise</b> — light, report-oriented view.<br><b>B · Homelab</b> — dark, chart-first view.<br><b>C · Operator</b> — compact table with numeric OIDs.</p><p>Only the three latest Front entrance values and their OK statuses come from the AXIS walk. All names, dates, historical traces, other devices, thresholds and alerts are simulated. Samples are spaced five minutes apart.</p><p>Appearance preferences are saved locally when available. Nothing connects to a device or sends data. CSV export includes all three sensors for the selected period.</p>');
 $('alerts').onclick=()=>dialog('Active alerts · Demo',devices.filter(d=>d.state!=='ok').map(d=>'<button class="dev" data-device="'+d.id+'"><i class="dot '+d.state+'"></i>'+d.name+'<small>'+(d.state==='off'?'Offline · 25 min':'Sensor 3 · '+format(59)+' °'+unit)+'</small></button>').join(''));
 $('query').oninput=list;
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const d=b.dataset;
- if(d.mode){mode=d.mode;document.body.className=mode;draw();return}
+ if(d.mode){const i='ABC'.indexOf(d.mode);if($('studio').hidden)selectDefault(i);else edit(i);return}
  if(d.filter){filter=d.filter;list();return}
  if(d.action==='clear'){filter='all';$('query').value='';list();return}
  if(d.device!=null){
@@ -208,5 +248,156 @@ $('export').onclick=()=>{
  const url=URL.createObjectURL(new Blob([csv.join('\r\n')+'\r\n'],{type:'text/csv'}));
  const a=document.createElement('a');a.href=url;a.download='miberty-'+device.id+'-'+hours+'h.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
 };
-draw();window.addEventListener('resize',plot);
+// A small, closed YAML profile: two mapping levels, documented scalar types only.
+const shipped=/* skins:start */
+[
+  "version: 1\nname: \"Enterprise\"\nlayout:\n  view: report\n  sidebar: right\n  font: sans\n  radius: 9\n  padding: 22\nchart:\n  height: 230\n  stroke: 2\n  area: false\n  sparklines: false\ncolors:\n  background: \"#f3f6fa\"\n  panel: \"#ffffff\"\n  text: \"#172d46\"\n  muted: \"#526981\"\n  border: \"#dce4ed\"\n  accent: \"#155bb8\"\n  selected: \"#eaf2ff\"\n  healthy: \"#087758\"\n  warning: \"#a65404\"\n  offline: \"#bc334d\"\n  sensor1: \"#008375\"\n  sensor2: \"#205ed7\"\n  sensor3: \"#9536ae\"\n  grid: \"#e7edf4\"\n",
+  "version: 1\nname: \"Homelab\"\nlayout:\n  view: dashboard\n  sidebar: left\n  font: sans\n  radius: 16\n  padding: 22\nchart:\n  height: 260\n  stroke: 2.2\n  area: true\n  sparklines: true\ncolors:\n  background: \"#0a1019\"\n  panel: \"#101a27\"\n  text: \"#eef4fb\"\n  muted: \"#9baec3\"\n  border: \"#233246\"\n  accent: \"#59e3cb\"\n  selected: \"#122f37\"\n  healthy: \"#56deb1\"\n  warning: \"#ffc266\"\n  offline: \"#ff8996\"\n  sensor1: \"#38d7c8\"\n  sensor2: \"#69aaff\"\n  sensor3: \"#c19aff\"\n  grid: \"#243548\"\n",
+  "version: 1\nname: \"Operator\"\nlayout:\n  view: table\n  sidebar: left\n  font: mono\n  radius: 3\n  padding: 13\nchart:\n  height: 225\n  stroke: 1.4\n  area: false\n  sparklines: false\ncolors:\n  background: \"#0e1012\"\n  panel: \"#14171a\"\n  text: \"#f0f1ed\"\n  muted: \"#abb3ba\"\n  border: \"#31363b\"\n  accent: \"#ccf380\"\n  selected: \"#243021\"\n  healthy: \"#56deb1\"\n  warning: \"#ffc266\"\n  offline: \"#ff8996\"\n  sensor1: \"#38d7c8\"\n  sensor2: \"#69aaff\"\n  sensor3: \"#c19aff\"\n  grid: \"#2d3236\"\n"
+]
+/* skins:end */;
+const views={report:'A',dashboard:'B',table:'C'};
+const palette={background:'bg',panel:'panel',text:'ink',muted:'muted',border:'line',accent:'accent',selected:'on',healthy:'ok',warning:'warn',offline:'red',sensor1:'s1',sensor2:'s2',sensor3:'s3',grid:'grid'};
+function parseSkin(text){
+ if(typeof text!=='string'||new TextEncoder().encode(text).length>16384)throw Error('Skin exceeds 16 KiB.');
+ const result=Object.create(null);
+ const groups=['layout','chart','colors'];
+ const fields={
+  version:/^1$/, name:/^"[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}"$/,
+  'layout.view':/^(report|dashboard|table)$/, 'layout.sidebar':/^(left|right)$/,
+  'layout.font':/^(sans|mono)$/, 'layout.radius':[0,24], 'layout.padding':[10,30],
+  'chart.height':[160,420], 'chart.stroke':[1,5], 'chart.area':/^(true|false)$/,
+  'chart.sparklines':/^(true|false)$/
+ };
+ for(const key of Object.keys(palette)) fields['colors.'+key]=/^"#[a-fA-F0-9]{6}"$/;
+ let group='';
+ text.replace(/^\uFEFF/,'').split(/\r?\n/).forEach((raw,n)=>{
+  function fail(msg){throw Error('Line '+(n+1)+': '+msg)}
+  if(!raw.trim()||/^ *#/.test(raw))return;
+  const parts=/^(  )?([a-z][a-z0-9]*):(?: +("[^"]*"|[^ #"]+))? *(?:#.*)?$/.exec(raw);
+  if(!parts||raw.includes('\t')||/[^ ]#/.test(raw.replace(/"[^"]*"/g,'Q').split(' #')[0]))fail('Expected a key, colon and value. Indent with two spaces.');
+  const [,indent,key,val]=parts;
+  if(!indent)group='';
+  if(indent&&!group)fail('Unexpected indentation.');
+  const path=group?group+'.'+key:key;
+  if(Object.hasOwn(result,path))fail('Duplicate '+path+'.');
+  if(!indent&&groups.includes(key)&&val===undefined){group=key;result[key]=true;return}
+  if(!Object.hasOwn(fields,path))fail('Unknown field '+path+'.');
+  const spec=fields[path];
+  if(Array.isArray(spec)){
+   const re=path==='chart.stroke'?/^[1-5](?:\.\d{1,2})?$/:/^(?:0|[1-9]\d*)$/;
+   if(!re.test(val)||+val<spec[0]||+val>spec[1])fail(path+' must be '+spec[0]+'–'+spec[1]+'.');
+   result[path]=Number(val);
+  }else{
+   if(val===undefined||!spec.test(val))fail('Invalid '+path+(group==='colors'?'. Use "#RRGGBB".':path==='name'?'. Use a double-quoted name, up to 40 letters, numbers, spaces or ._- .':'.'));
+   result[path]=val.replaceAll('"','').trim();
+  }
+ });
+ for(const path of Object.keys(fields))if(!Object.hasOwn(result,path))throw Error('Missing '+path+'.');
+ return result
+}
+const base=shipped.map(parseSkin),storageKey='miberty.skins.v1';
+const customs=new Map();
+let applied=1,editorIndex=1,noticeTimer;
+const canonical=name=>name.trim().toLowerCase();
+function builtin(name){return base.findIndex(s=>canonical(s.name)===canonical(name))}
+function stored(id){return typeof id==='number'?shipped[id]:customs.get(id)}
+function readSettings(){
+ try{
+  const data=JSON.parse(localStorage.getItem(storageKey)||'{}');
+  if(Array.isArray(data.items))for(const raw of data.items.slice(0,30)){
+   try{const s=parseSkin(raw);if(builtin(s.name)<0)customs.set(canonical(s.name),raw)}catch{}
+  }
+  if([0,1,2].includes(data.selected)||customs.has(data.selected))applied=data.selected
+ }catch{}
+}
+function saveSettings(){
+ try{localStorage.setItem(storageKey,JSON.stringify({items:[...customs.values()],selected:applied}));return true}
+ catch{return false}
+}
+function notify(message){
+ clearTimeout(noticeTimer);$('notice').textContent=message;$('notice').hidden=false;
+ noticeTimer=setTimeout(()=>$('notice').hidden=true,4600)
+}
+function paint(s,editing=false){
+ mode=views[s['layout.view']];
+ const b=document.body;
+ b.className=mode+(editing?' editing':'');
+ for(const [key,v] of Object.entries(palette))b.style.setProperty('--'+v,s['colors.'+key]);
+ for(const [key,field] of [['radius','layout.radius'],['pad','layout.padding'],['height','chart.height']])b.style.setProperty('--'+key,s[field]+'px');
+ Object.assign(b.dataset,{side:s['layout.sidebar'],font:s['layout.font'],spark:s['chart.sparklines'],area:s['chart.area']});
+ skin=s;draw()
+}
+function selectDefault(i){
+ applied=i;$('studio').hidden=true;paint(base[i]);if(!saveSettings())notify('Session only. Export YAML to keep a copy.')
+}
+function report(msg,error=false){
+ $('response').textContent=msg;$('response').className=error?'warn':'muted'
+}
+function refreshMenu(){
+ const select=$('library');select.replaceChildren();
+ for(const id of [0,1,2,...customs.keys()]){
+  const label=parseSkin(stored(id)).name;
+  const opt=new Option((typeof id==='number'?'Built-in · ':'Custom · ')+label,String(select.options.length));
+  opt.selected=id===editorIndex;select.add(opt)
+ }
+ $('remove').disabled=typeof editorIndex==='number'
+}
+function edit(id){
+ editorIndex=id;refreshMenu();$('yaml').value=stored(id);paint(parseSkin(stored(id)),true);report('Preview · '+skin.name)
+}
+function cancelEditor(){
+ $('studio').hidden=true;paint(parseSkin(stored(applied)));$('skins').focus()
+}
+function attempt(fn){
+ try{const raw=$('yaml').value;fn(parseSkin(raw),raw)}catch(e){report(e.message,true)}
+}
+$('skins').onclick=()=>{
+ if(!$('studio').hidden){cancelEditor();return}
+ $('studio').hidden=false;edit(applied);$('library').focus()
+};
+$('library').onchange=()=>edit([0,1,2,...customs.keys()][$('library').selectedIndex]);
+$('cancel').onclick=$('revert').onclick=cancelEditor;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('studio').hidden&&!$('modal').open)cancelEditor()});
+$('yaml').oninput=()=>report('Unsaved draft · Preview to validate');
+$('duplicate').onclick=()=>attempt((s,raw)=>{
+ let name=s.name.slice(0,32)+' copy',n=1;
+ while(customs.has(canonical(name)))name=s.name.slice(0,30)+' copy '+(++n);
+ $('yaml').value=raw.replace(/^name: +".*?"/m,'name: "'+name+'"');
+ report('New draft · '+name);$('yaml').focus()
+});
+$('preview').onclick=()=>attempt(s=>{paint(s,true);report('Valid preview · '+s.name)});
+$('apply').onclick=()=>attempt((s,raw)=>{
+ const key=canonical(s.name),i=builtin(s.name);
+ if(i>=0){
+  if(Object.keys(s).some(k=>s[k]!==base[i][k]))throw Error('Built-in skin. Choose Duplicate or change the name.');
+  applied=i
+ }else{
+  if(customs.has(key)&&key!==editorIndex&&!confirm('Replace the saved skin '+s.name+'?'))return;
+  if(!customs.has(key)&&customs.size>=30)throw Error('30 skins saved. Remove one first.');
+  customs.set(key,raw);applied=key
+ }
+ const saved=saveSettings();cancelEditor();notify(saved?'Applied · '+s.name:'Session only. Export YAML to keep this skin.')
+});
+$('remove').onclick=()=>{
+ if(typeof editorIndex==='number'||!confirm('Delete the selected custom skin?'))return;
+ customs.delete(editorIndex);if(applied===editorIndex)applied=1;
+ const saved=saveSettings();edit(applied);if(!saved)report('Storage unavailable. Removed for this session only.',true)
+};
+$('importSkin').onclick=()=>$('pick').click();
+$('pick').onchange=async()=>{
+ const f=$('pick').files[0];if(!f)return;$('pick').value='';
+ try{
+  if(f.size>16384||! /\.ya?ml$/i.test(f.name))throw Error('Choose a .yaml or .yml file up to 16 KiB.');
+  const raw=await f.text();if($('studio').hidden)return;
+  const s=parseSkin(raw);$('yaml').value=raw;paint(s,true);report('Imported preview · '+s.name)
+ }catch(e){report(e.message,true)}
+};
+$('exportSkin').onclick=()=>attempt((s,raw)=>{
+ const url=URL.createObjectURL(new Blob([raw],{type:'application/yaml'}));
+ const a=document.createElement('a');a.href=url;a.download=canonical(s.name).replaceAll(' ','-')+'.yaml';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)
+});
+let skin;
+readSettings();paint(parseSkin(stored(applied)));
+window.addEventListener('resize',plot);
 </script></body></html>
