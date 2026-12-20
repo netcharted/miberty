@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added an opt-in read-only API for recorded devices, latest metrics and bounded UTC history.
+
 - Added a local Net-SNMP GET collector for fixed AXIS and HP profiles with SQLite WAL history.
 
 - Added the Go HTTP service with liveness, readiness and version endpoints.

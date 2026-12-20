@@ -35,3 +35,7 @@ live: poll-build
 	./bin/miberty-poll
 live-once: poll-build
 	./bin/miberty-poll -once
+
+.PHONY: api
+api: build
+	./bin/miberty -db auto

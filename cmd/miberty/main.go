@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
@@ -22,6 +23,7 @@ var version = "dev"
 func main() {
 	metrics := flag.Bool("metrics-walk", false, "decode AXIS and Printer-MIB numeric walks as native metrics")
 	axis := flag.Bool("axis-walk", false, "decode numeric AXIS temperature walk from stdin as JSON")
+	db := flag.String("db", "", "read-only samples database (auto for local collector)")
 	addr := flag.String("listen", "127.0.0.1:8161", "HTTP listen address")
 	showVersion := flag.Bool("version", false, "print build version")
 	flag.Parse()
@@ -52,9 +54,20 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	handler := httpapi.New(version)
+	if *db != "" {
+		if *db == "auto" {
+			base, err := os.UserConfigDir()
+			if err != nil {
+				log.Fatal("cannot locate user configuration directory")
+			}
+			*db = filepath.Join(base, "MIBerty", "samples.sqlite")
+		}
+		handler = httpapi.WithSamples(version, *db)
+	}
 	srv := &http.Server{
 		Addr:              *addr,
-		Handler:           httpapi.New(version),
+		Handler:           handler,
 		ReadHeaderTimeout: 5 * time.Second,
 		WriteTimeout:      10 * time.Second,
 		IdleTimeout:       60 * time.Second,

@@ -20,7 +20,8 @@
 - [ ] Evaluate GoSNMP and a SQLite driver against cross-compilation and licensing requirements.
 - [ ] Add a cancellable read-only poller with timeouts, bounded retries and no overlapping polls per device.
 - [ ] Store samples in SQLite WAL with UTC timestamps, units and quality. Test migration and restart with a temporary database.
-- [ ] Add a bounded time-range API and a Svelte chart using ECharts. Show stale readings as gaps.
+- [x] Serve recorded devices, latest readings and bounded history from the local SQLite collector.
+- [ ] Add a Svelte chart using ECharts. Show stale readings as gaps.
 - [ ] Add writable storage to Compose and make readiness reflect database startup.
 - [ ] Verify the chart with an opt-in lab test. Document CPU, memory and bytes written over 24 hours.
 
