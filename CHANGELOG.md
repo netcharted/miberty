@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Compose now keeps Whisper history in a named volume. Enable the live profile to run the Net-SNMP collector.
+- Compose now keeps Whisper history in a named volume. The default service runs one binary with native GoSNMP polling, API and dashboard. Stop the old live profile before upgrading. The private configuration supports a single defCommunity directive per device.
 
 - Added optional Prometheus export for temperatures, toner levels, lifetime impressions, sample quality and observation times.
 

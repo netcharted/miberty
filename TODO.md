@@ -1,5 +1,8 @@
 # Engineering backlog
 
+- [x] Run polling, dashboard and API in one executable with native SNMP GETs.
+- [ ] Verify the multi-platform release on a Docker host and both physical device profiles.
+
 ## Implemented — decode the AXIS table offline
 
 - [x] Add a table decoder in `internal/snmp` that consumes typed OID/value pairs. Test the numeric CLI importer with the [walk fixture](testdata/axis-temperature.snmpwalk).

@@ -48,10 +48,14 @@ func parseIndex(s string) (markerIndex, error) {
 
 // ReadMetrics decodes a single device snapshot from numeric Net-SNMP output.
 func ReadMetrics(r io.Reader) ([]Metric, error) {
+	return decodeMetrics(func(accept func(string, string, string) error) error { return walkLines(r, accept) })
+}
+
+func decodeMetrics(read func(func(string, string, string) error) error) ([]Metric, error) {
 	var axis []Binding
 	table := supplyTable{}
 	markers := map[markerIndex]Metric{}
-	err := walkLines(r, func(oid, wire, raw string) error {
+	err := read(func(oid, wire, raw string) error {
 		oid = strings.TrimPrefix(oid, ".")
 		if strings.HasPrefix(oid, supplies) {
 			return table.add(oid, wire, raw)

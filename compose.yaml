@@ -1,22 +1,8 @@
 services:
   miberty:
     build: .
-    command: ["-listen", ":8161", "-db", "/data/whisper"]
     ports:
       - "127.0.0.1:8161:8161"
-    volumes:
-      - history:/data:ro
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: ["no-new-privileges:true"]
-    restart: unless-stopped
-
-  collector:
-    profiles: ["live"]
-    build:
-      context: .
-      target: collector
-    command: ["-config", "/config", "-db", "/data/whisper"]
     volumes:
       - history:/data
       - type: bind

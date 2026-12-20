@@ -4,15 +4,11 @@
 
 MIBerty is a self-hosted SNMP monitoring project by Netcharted. The goal is to let you import a vendor MIB, explore a device, select a few readings, and see their history without running a separate database or dashboard service.
 
-**Pre-alpha.** The current build decodes AXIS and Printer-MIB walks and serves a read-only metrics API. A separate collector supports two fixed profiles and embedded go-whisper. Use `make api` to read the collector archives. There is no published container image yet.
+**Pre-alpha.** One Go executable polls two fixed SNMP profiles, stores Whisper history and serves the dashboard, REST API and optional Prometheus endpoint.
 
 ## Run locally
 
-With Go 1.25 or later and Make, run `make run`. Alternatively, build from source with Docker Compose.
-
-```sh
-docker compose up -d --build
-```
+With Go 1.25 or later and Make, run `make run` for a probe-only server. For the complete service, configure devices below and run `make live`.
 
 Both options use port 8161 on localhost. In another terminal, check the service.
 
@@ -26,7 +22,7 @@ Expect `{"status":"ok"}`, `{"status":"ready"}` and `{"version":"dev"}`. With no 
 
 ## Local collector (macOS and Linux)
 
-Install Net-SNMP (snmpget). The collector uses vendored go-whisper for storage and runs separately from the HTTP server.
+GoSNMP provides native read-only SNMPv1 and v2c GETs. Both GoSNMP and go-whisper are vendored. A normal build needs no external SNMP tools.
 
 Create a private directory named `private/live` with a `devices.json` array. Use your own IPv4 addresses in place of the documentation addresses.
 
@@ -37,21 +33,30 @@ Create a private directory named `private/live` with a `devices.json` array. Use
 ]
 ```
 
-For each ID, create `private/live/<id>/snmp.conf` with mode 600 and a Net-SNMP defCommunity directive containing the read-only community. Keep this directory outside cloud sync where possible. Use `./bin/miberty-poll -config /absolute/private/directory` after `make poll-build` for a separate config location.
+For each ID, create `private/live/<id>/snmp.conf` with mode 600 and exactly one `defCommunity` directive followed by a single unquoted read-only community token. Blank lines and full-line # comments are allowed. Keep this directory outside cloud sync where possible. Use `./bin/miberty -config /absolute/private/directory` after `make build` for a separate config location.
 
-Run `make live-once` for a single pass or `make live` for continuous collection until Ctrl-C. The collector issues one GET per device with a two-second timeout and one retry, then waits 60 seconds after the round. The fixed AXIS profile reads status and temperature for 1.1 through 1.3. The HP profile reads marker 1.1 and supplies 1.1 through 1.4. These indexes match the fixtures. A failed GET leaves a gap.
+Run `make live-once` for a single pass or `make live` for continuous collection with HTTP until Ctrl-C. The collector issues one GET per device with a two-second timeout and one retry, starting a round every minute without overlap. The fixed AXIS profile reads status and temperature for 1.1 through 1.3. The HP profile reads marker 1.1 and supplies 1.1 through 1.4. These indexes match the fixtures. A failed GET leaves a gap.
 
 ## Docker Compose storage
 
-Compose starts the API and dashboard with read-only access to the named `history` volume. The dashboard is empty until the collector writes samples. Readiness checks the archive directory and device catalogs.
+Prepare the private configuration above. The container runs as UID 65532 with a read-only root filesystem. Give that UID access to the mounted directory and ownership of each mode-600 snmp.conf. Set MIBERTY_CONFIG to override the read-only configuration mount. The named history volume at /data survives container replacement and is separate from host archives.
 
-To collect from configured devices, prepare the private directory above and run `docker compose --profile live up -d --build`. Set `MIBERTY_CONFIG` to use a different directory. The collector mounts it read-only at `/config`. On Linux, give UID 65532 access to the directory and ownership of each mode-600 `snmp.conf`. Only the collector can write to the volume.
+Stop any old live profile with the old Compose file before switching. Keep the same project name to reuse history. Never run two collectors against the same archive.
 
-Stop both services with `docker compose --profile live down`. The volume survives container replacement. Adding `--volumes` deletes the history. Host and Compose archives are separate.
+```sh
+docker compose up -d --build
+# Stop later with docker compose down.
+```
+
+### Docker Hub
+
+One tag covers linux/amd64 and linux/arm64. Set the GitHub Actions variable DOCKERHUB_USERNAME to the Docker ID and secret DOCKERHUB_TOKEN to a write token. After checks pass, manual CI dispatch on main publishes a sha- prefixed tag. Pushing a version tag such as v0.1.0 from main history publishes 0.1.0. Ordinary branch pushes only run checks.
+
+After publication, set MIBERTY_TAG to the published tag and run `docker compose -f compose.hub.yaml up -d`. The default repository is netcharted/miberty. Override DOCKERHUB_NAMESPACE for a different Docker ID.
 
 ## Local history
 
-The collector creates a private `MIBerty/whisper` directory under the user configuration directory (on macOS, `~/Library/Application Support/MIBerty/whisper`). Use a local filesystem that supports advisory locks. Stop any earlier collector and API before rebuilding both. The new store starts empty. Previous database files remain untouched and are not imported.
+The collector creates a private `MIBerty/whisper` directory under the user configuration directory (on macOS, `~/Library/Application Support/MIBerty/whisper`). Use a local filesystem that supports advisory locks. Stop earlier processes before starting the combined service. Existing Whisper archives are reused.
 
 If collection stops between archive writes, the next save for that device replays the pending readings. Until then, history for that device is unavailable.
 
@@ -61,7 +66,7 @@ For each full OID the last observation in a minute wins. Retention is one minute
 
 ## Live dashboard
 
-Run `make live` and `make api` in separate terminals. Open [MIBerty](http://127.0.0.1:8161/) on the API server. The Go binary embeds the HTML, CSS, SVG chart code and skin editor. No frontend build, CDN or browser credentials are needed. Restart the API after rebuilding the binary.
+Run `make live`. Open [MIBerty](http://127.0.0.1:8161/) on the API server. The Go binary embeds the HTML, CSS, SVG chart code and skin editor. No frontend build, CDN or browser credentials are needed. Restart the API after rebuilding the binary.
 
 - Select a device, then select a metric card or legend item to isolate its history. Click it again to reset. For printers, choose the lifetime counter to switch from toner percentages to impressions.
 - Inspect points by hovering or using the arrow keys. The time windows span 15 minutes to 24 hours. UTC gaps remain blank. Readings older than 150 seconds are marked stale. The dashboard refreshes every 30 seconds while visible and labels cached data if the API fails.
@@ -71,7 +76,7 @@ Run `make live` and `make api` in separate terminals. Open [MIBerty](http://127.
 
 ## Local REST API
 
-Keep the collector running and start `make api` in another terminal. This runs the HTTP server on loopback with `-db auto`. For a custom directory pass the same `-db /absolute/path/to/whisper` to both binaries. The API opens the archives read-only. Keep it on loopback because it has no authentication. Open [the dashboard](http://127.0.0.1:8161/) on this server. The standalone design prototype remains separate.
+The default mode runs both services. For independent operation use `make api` (read-only) or `make collector`. Both use the same executable and default storage path. Override storage with `-db /absolute/path/to/whisper`. Keep the unauthenticated HTTP listener on loopback.
 
 ```sh
 curl -fsS http://127.0.0.1:8161/api/v1/devices
@@ -87,7 +92,7 @@ curl -fsS 'http://127.0.0.1:8161/api/v1/devices/lab-camera/history?limit=60&oid=
 
 ## Prometheus
 
-Run `make build` and start `./bin/miberty -db auto -prometheus` instead of `make api`. The optional endpoint reads local snapshots without polling devices or contacting a remote service.
+Run `make build` and start `./bin/miberty -db auto -prometheus` for the combined service or add `-mode api` for read-only access. The optional endpoint reads local snapshots without polling devices or contacting a remote service.
 
 ```yaml
 scrape_configs:

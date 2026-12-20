@@ -1,6 +1,6 @@
 .PHONY: run build fmt check test
 run:
-	go run ./cmd/miberty
+	go run ./cmd/miberty -mode api -db ''
 build:
 	mkdir -p bin
 	go build -trimpath -o bin/miberty ./cmd/miberty
@@ -27,15 +27,12 @@ demo-printer: build
 demo-hp: build
 	cat testdata/hp-cp1518ni.txt testdata/hp-cp1518ni-supplies.txt | ./bin/miberty -metrics-walk
 
-.PHONY: live live-once poll-build
-poll-build:
-	mkdir -p bin
-	go build -trimpath -o bin/miberty-poll ./cmd/miberty-poll
-live: poll-build
-	./bin/miberty-poll
-live-once: poll-build
-	./bin/miberty-poll -once
-
-.PHONY: api
+.PHONY: live live-once api collector
+live: build
+	./bin/miberty
+live-once: build
+	./bin/miberty -once
 api: build
-	./bin/miberty -db auto
+	./bin/miberty -mode api
+collector: build
+	./bin/miberty -mode collector

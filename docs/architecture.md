@@ -2,7 +2,7 @@
 
 ## Current boundary
 
-The Go command manages flags, signals and graceful HTTP shutdown. The HTTP service serves probes, version and optional read-only history. The local Net-SNMP collector runs separately. Configuration ownership, discovery and presentation below are design goals.
+The Go command manages flags, signals and graceful HTTP shutdown. The HTTP service serves probes, version and optional read-only history. The GoSNMP collector runs in the same process by default. HTTP binds before polling starts. Both workers stop on SIGTERM or interrupt. Configuration ownership, discovery and presentation below are design goals.
 
 ## Collection and storage
 
